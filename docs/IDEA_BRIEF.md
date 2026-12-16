@@ -10,7 +10,8 @@ That information includes where to apply for an income certificate and the legal
 
 ### Who it serves
 - **Small farmers** (88% of holdings are under 2 hectares): MSP, mandi prices, weather, PM-KISAN, crop insurance.
-- **Elderly people and women:** certificates, pensions, ration cards, air-quality warnings, health schemes, helplines, and a trusted-contact SOS.
+- **Elderly people and women:** certificates, pensions, ration cards, air-quality warnings, health schemes, helplines, a trusted-contact SOS, and a daily check-in for people who live alone (5.7% of Indians aged 60+, 9% of older women; LASI Wave 1).
+- **Anyone targeted by SMS scams:** forward a doubtful SMS and get a verdict; reworded copies from different people are grouped into one campaign and the district is warned.
 - **City residents:** shared reports on water supply and local-train delays where no official live feed exists.
 - **Students:** scholarship portals.
 - **Anyone** with a basic phone, signal and no data.
@@ -26,18 +27,22 @@ That information includes where to apply for an income certificate and the legal
   - any question in Hinglish, Marathi or English: an answer from official sources, with the source named, or an honest "not sure" with the right helpline
   - a **missed call**: repeats the caller's last price, weather or air-quality query, at no cost to the caller
   - `SAFE ADD <number>`, then `SOS` or **3 missed calls**: alerts up to 3 trusted contacts and points to 112
-- On AWS, common questions are answered without AI, so they never fail. For anything else, Amazon Bedrock understands the question and calls tools for live data. Bedrock Guardrails blocks any answer not grounded in that data. A deterministic guard keeps every reply to one SMS segment, the cheapest possible.
+  - **Scam Radar:** forward any doubtful SMS. The reply gives a scam verdict (never "safe") and the 1930 cyber-fraud helpline. When 2+ different people report the same scam, even reworded, every subscriber in that district gets a warning SMS. `CHECK <number>` shows how often a number was reported.
+  - **Deadline Watch:** `APPLIED UTPANNA 05-12` records the date you applied. If the legal time limit (RTS Act, or 30 days for RTI) passes, an SMS tells you it is late and names the officer to appeal to. `GOT UTPANNA` closes it.
+  - **Daily check-in:** `CHECKIN ON 8PM` asks for one free missed call a day. If none comes, trusted contacts are told to call; a later missed call or `OK` tells them all is well.
+- On AWS, common questions are answered without AI, so they never fail. For anything else, Amazon Bedrock understands the question and calls tools for live data. Bedrock Guardrails blocks any answer not grounded in that data. A deterministic guard keeps every reply to one SMS segment, the cheapest possible. An EventBridge schedule runs every 15 minutes to send deadline reminders, missed check-ins and district alerts.
 
 ### Why it is different
 - It works on the phone people already have, with zero data and zero app.
 - A missed call is free for the caller and already familiar from banking.
 - Answers are grounded in tools, with a refusal path, instead of chatbot guesses.
 - Safety alerts work even when typing is unsafe.
-- Citizens become the data source for water and trains, where no official feed exists.
+- Citizens become the data source for water and trains, where no official feed exists, and for scams: each report protects the next person in the district.
+- It acts on the user's behalf over time: it remembers deadlines and check-ins and sends the SMS when it matters, instead of only answering questions.
 - A live impact panel and CloudWatch dashboard measure what people ask, in which script, how fast and at what cost.
 
 ### Impact and next step
-A farmer can compare the mandi price with the MSP before deciding where to sell. A mother can learn the certificate deadline and the appeal officer before paying an agent. An elderly person can find out how to apply for a pension without visiting an office. Someone in danger can alert family with three missed calls.
+A farmer can compare the mandi price with the MSP before deciding where to sell. A mother can learn the certificate deadline and the appeal officer before paying an agent. An elderly person can find out how to apply for a pension without visiting an office. Someone in danger can alert family with three missed calls. A scam reported by two neighbours reaches the whole district before it reaches the next victim. An older person living alone gets a free daily safety net.
 
 Next, pilot it with one Nashik-district farmer group and one self-help group. Measure task completion, comprehension of the one-SMS answers, and delivery time. Then move from the Android gateway to a DLT-registered SMS route and a telecom missed-call number.
 
