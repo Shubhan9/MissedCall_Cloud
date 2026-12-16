@@ -62,6 +62,8 @@ def summarize(item: dict[str, Any]) -> dict[str, Any]:
         "bedrock_answers": get("bedrock_answers"), "bedrock_tokens": get("bedrock_tokens"),
         "cache_hits": get("cache_hits"), "sos_alerts": get("sos_alerts"),
         "scam_checks": get("scam_checks"), "scam_high": get("scam_high"), "scam_warnings": get("scam_warnings"),
+        "checkins_ok": get("checkins_ok"), "checkins_missed": get("checkins_missed"),
+        "family_alerts": get("family_alerts"), "cases_late": get("cases_late"),
         "aws_cost_inr": round(get("cost_inr_micro") / 1_000_000, 4),
         "aws_cost_per_answer_inr": round(get("cost_inr_micro") / 1_000_000 / n, 5) if n else None,
     }

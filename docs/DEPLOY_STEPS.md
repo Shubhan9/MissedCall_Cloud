@@ -58,6 +58,7 @@ python scripts/smoke_test.py https://<dev-api-endpoint>
 - `SAFE ADD` and `SOS` work.
 - `ALERT RAJASTHAN` (or any state with a warning that day) gives an official NDMA SACHET alert, and `इशारा ठाणे` gives either Thane's alert or "No active official alert for Thane". `FRAUD`, `ROJGAR` (Rs317/day), `RATION PHH 4` (20kg), `PIN 422001` (Nashik) and `FAKE UNI MAHARASHTRA` all answer.
 - Forward any scam SMS from a phone (or paste one into the smoke test): the reply starts "SCAM ALERT". `CHECK <that number>` says it was reported. `https://<api>/scams` lists the campaign.
+- `APPLIED UTPANNA 20-11` replies "… days LATE … Appeal to Tahsildar". `SAFE ADD <a teammate's number>` then `CHECKIN ON <a time 5 minutes from now, e.g. 2130>`: after that time passes (within 15 minutes) the teammate gets "Check-in missed". A missed call or `OK` then tells them you are fine.
 - In the AWS console, EventBridge → Scheduler shows `AlertPollerFunctionEvery15Minutes` as Enabled.
 - **Every line says `1seg`.**
 - The deploy output includes `ImpactDashboardURL`. Open it in the AWS console to see the CloudWatch graphs.

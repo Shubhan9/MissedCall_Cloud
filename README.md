@@ -59,6 +59,8 @@ Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?
 | `CHECK 9876543210` | How many people reported that number in 30 days | DynamoDB |
 | (automatic) | When a scam campaign is reported by 2+ phones, subscribers in a district where it was reported (`ALERT ON THANE`) get "SCAM WARNING Thane: … spreading" once | Same SMS push as alerts; `/scams` feeds the dashboard |
 | `SAFE ADD 9876543210` | Saves up to 3 trusted contacts | DynamoDB |
+| `CHECKIN ON` (or `CHECKIN ON 8PM`) | **Daily check-in for people who live alone:** one free missed call a day means "I am OK". No call by the chosen time → trusted contacts get "Check-in missed… please call them"; a later call or `OK` tells them all is well. Based on Japan Post's *Mimamori* watch service, rebuilt for a keypad phone at zero cost to the user. | EventBridge Scheduler (every 15 min) + DynamoDB |
+| `APPLIED UTPANNA 05-12`, `APPLIED RTI`, `APPLIED RTI URGENT` | **Deadline watch:** saves when you applied and replies with the legal due date (RTS Act days for certificates; 30 days or 48 hours for RTI). The day after it passes, an SMS says who to appeal to. Already late? Says so at once. `GOT UTPANNA` stops it; `CASES` lists them. | EventBridge Scheduler + DynamoDB |
 | `SOS`, `bachao`, `वाचवा`, or **3 missed calls within a minute** | Texts every trusted contact: "may need help, call now, 112" | DynamoDB + SMS gateway |
 | A **missed call** | Repeats your last price, weather or air-quality answer (new callers get the menu) | DynamoDB |
 
@@ -77,6 +79,8 @@ The knowledge file (`src/worker/schemes.json`) covers 23 schemes and helplines. 
 - **No fees for certificates.** The official pages do not state them and other sites disagree, so we say nothing rather than guess.
 - **No personal status checks** (PM-KISAN instalment, ration status, PNR). They need OTPs, captchas or logins, which would need an official partnership.
 - **No official live feed for trains or ward water supply.** Community reports fill the gap and are always labelled unverified.
+- **Daily check-in is not an emergency service.** It tells family that a call was missed; it does not know why. Every alert points to 112. Browser check-ins never text real numbers.
+- **Deadline watch counts days; it cannot see the office's file.** It uses the deadline for the service you name and the date you give. No fees are stated, because the official pages give none and Maharashtra's 2026 RTI fee change was stayed.
 - **Scam Radar gives a warning, not a guarantee.** New wording can be missed, so a clean result says "no common scam signs found", never "safe". Reports cannot be filed to Chakshu automatically (no public API); the dashboard lists each campaign's numbers and links ready for someone to file. Browser reports never text real phones.
 - **Disaster alerts are only as complete as SACHET.** India's own cell broadcast (live since May 2026) already reaches every phone in an area; ours adds asking by district or PIN. If the feed cannot be read, the reply never claims "no alert". Pushes go only to real phones that subscribed by SMS.
 - **No wage payment deadline or ration helpline numbers:** we could not confirm them from an official source, so they are left out.
@@ -128,7 +132,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (394)
+# tests (430)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 

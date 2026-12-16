@@ -26,6 +26,7 @@ TOPICS = {
     "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
     "ALERT": "alerts", "ALERT_SUB": "alerts", "FRAUD": "rights", "WAGE": "rights", "RATION_HAQ": "rights",
     "PIN": "other", "FAKE_UNI": "rights", "SCAM_CHECK": "scams", "NUMBER_CHECK": "scams",
+    "CHECKIN": "checkin", "CHECKIN_OK": "checkin", "CHECKIN_MISSED": "checkin", "CASE": "deadlines", "CASE_LATE": "deadlines",
 }
 
 
@@ -58,6 +59,10 @@ def record(table: Any, trace: dict[str, Any], *, now: float | None = None) -> No
             "scam_checks": 1 if trace.get("scam_risk") else 0,
             "scam_high": 1 if trace.get("scam_risk") == "HIGH" else 0,
             "scam_warnings": int(trace.get("scam_warnings", 0)),
+            "checkins_ok": 1 if trace.get("intent") == "CHECKIN_OK" else 0,
+            "checkins_missed": 1 if trace.get("intent") == "CHECKIN_MISSED" else 0,
+            "family_alerts": int(trace.get("family_alerts", 0)),
+            "cases_late": 1 if trace.get("intent") == "CASE_LATE" else 0,
             "cost_inr_micro": int(Decimal(str(trace.get("cost_inr", 0))) * 1_000_000),
         }
         names = {f"#k{i}": k for i, k in enumerate(counters)}

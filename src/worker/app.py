@@ -28,6 +28,8 @@ import community
 import facts
 import rights
 import scam
+import checkin
+import cases
 import safety
 import stats
 import understand
@@ -163,10 +165,12 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
         delivery_status = "DISPATCH_ERROR_FALLBACK"
     now_epoch = int(time.time())
     tokens = int(result.get("tokens", 0))
-    steps = ["API_GW", "SQS", "LAMBDA"] + (["BEDROCK"] if tokens else []) + ([ddb_step] if ddb_step else [])
-    warnings = result.get("fanout_kind") == "SCAM_WARNING"
+    entry = ["EVENTBRIDGE", "LAMBDA"] if job.get("channel") == "SCHEDULED" else ["API_GW", "SQS", "LAMBDA"]
+    steps = entry + (["BEDROCK"] if tokens else []) + ([ddb_step] if ddb_step else [])
+    kind = result.get("fanout_kind")
+    warnings = kind == "SCAM_WARNING"
     if result["fanout"]:
-        steps.append("SCAM_WARNING" if warnings else "SOS_FANOUT")
+        steps.append({"SCAM_WARNING": "SCAM_WARNING", "CHECKIN": "FAMILY_SMS"}.get(kind, "SOS_FANOUT"))
     steps.extend(["GSM_GUARD", "SMS_OUT"])
     trace_item = {
         "PK": f"{'PRIVATE_TRACE' if real_phone else 'TRACE'}#{datetime.now(timezone.utc).strftime('%Y-%m-%d')}",
@@ -188,7 +192,8 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
         "latency_ms": max(1, int((time.time() - t0) * 1000)),
         "cost_inr": estimate_aws_cost_inr(not tokens, tokens, 0),
         "status": delivery_status,
-        "sos_alerts": 0 if warnings else len(result["fanout"]),
+        "sos_alerts": 0 if kind else len(result["fanout"]),
+        "family_alerts": len(result["fanout"]) if kind == "CHECKIN" else 0,
         "scam_warnings": len(result["fanout"]) if warnings else 0,
         **({"scam_risk": result["scam_risk"], "scam_type": result["scam_type"]} if "scam_risk" in result else {}),
         "sos_alert_status": fanout_status,
@@ -225,6 +230,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
                 # Probably the start of an SOS pattern: stay silent instead of sending another reply.
                 continue
             else:
+                # With daily check-in on, one missed call means "I am OK today".
+                checked = checkin.mark_missed_call(ddb, phone)
+                if checked:
+                    if claim_dispatch(textbee_sms_id):
+                        job["channel"] = "MISSED_CALL"
+                        send_direct(job, phone, checked, textbee_sms_id, t0, "DDB_CHECKIN", "MISSED CALL")
+                    continue
                 # A missed call refreshes the caller's last price or weather query; new callers get HELP.
                 last = ddb.get_item(Key={"PK": f"PROFILE#{phone}", "SK": "LAST"}).get("Item") or {}
                 raw_text = str(last.get("command") or "HELP")
@@ -233,6 +245,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
             handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0)
             continue
         if not via_missed_calls:
+            care = (checkin.handle(ddb, phone, command_upper, session=job.get("session"))
+                    or cases.handle(ddb, phone, command_upper, session=job.get("session")))
+            if care:
+                if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                    step = "DDB_CHECKIN" if care["intent"].startswith("CHECKIN") else "DDB_CASES"
+                    send_direct(job, phone, care, textbee_sms_id, t0, step, raw_text)
+                continue
             real = bool(textbee_sms_id)
             verdict = scam.handle(ddb, phone, raw_text, real,
                                   reporter_key=phone if real else f"web:{job.get('session') or trace_id}")
@@ -438,3 +457,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         stats.record(ddb, trace_item)
 
     return {"statusCode": 200}
+
+
+def send_scheduled(job: dict[str, Any]) -> None:
+    """Send one message raised by a scheduled sweep (missed check-in, late application) and trace it.
+
+    Browser sessions are traced like any browser reply and never text a real number.
+    """
+    step = "DDB_CHECKIN" if job["result"]["intent"].startswith("CHECKIN") else "DDB_CASES"
+    send_direct({"channel": "SCHEDULED"}, job["phone"], job["result"], "SCHEDULED" if job["real"] else None,
+                time.time(), step, "SCHEDULED CHECK")

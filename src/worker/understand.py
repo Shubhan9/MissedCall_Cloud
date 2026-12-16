@@ -21,11 +21,11 @@ MENU = ("Reply 1 Bhav/MSP, 2 Mausam/Hava/Alert, 3 Dakhla, 4 Yojana/Ration, 5 Fra
 SUBMENU = {
     "1": "Bhav: KANDA LASALGAON or TOMATO PUNE. Govt MSP: MSP SOYABEAN or MSP KAPUS. A missed call repeats your last answer",
     "2": "Mausam: MAUSAM NASHIK. Air: HAVA THANE. Govt disaster alerts: ALERT THANE, or ALERT ON THANE to get them by SMS",
-    "3": "Dakhla: send e.g. UTPANNA DAKHLA, JAAT DAKHLA, RAHIVASI DAKHLA, NAVIN RATION. Get where to apply + legal deadline",
+    "3": "Dakhla: UTPANNA DAKHLA, JAAT DAKHLA, NAVIN RATION = where + legal deadline. Applied? APPLIED UTPANNA 05-12, we SMS you if late",
     "4": "Yojana: ask e.g. pension kaise milega, PM Kisan, Ayushman. Ration quota: RATION PHH 4. Fake college? FAKE UNI + name",
     "5": "Money: FRAUD if money left your account. ROJGAR for rural jobs daily wage. PIN 400601 for district + post office",
     "6": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
-    "7": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
+    "7": "Safety: SAFE ADD 98xxxxxxxx saves family. SOS or 3 missed calls alerts them. CHECKIN ON: 1 missed call a day or family is told",
 }
 
 COMMODITY_WORDS = {
