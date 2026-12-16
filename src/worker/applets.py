@@ -245,7 +245,10 @@ def fetch_live_agmarknet(commodity: str, market: str = "Lasalgaon", *, diagnose=
 
 def get_weather(place: str):
     place = " ".join(place.split())
-    unavailable = {"source": "UNAVAILABLE", "reply": f"{place or 'Place required'}: Weather unavailable, try later."}
+    if not place:
+        return {"source": "UNAVAILABLE", "reply": "Weather: send MAUSAM + village or city, e.g. MAUSAM NASHIK. "
+                                                  "Rain chance + temperature for 2 days"}
+    unavailable = {"source": "UNAVAILABLE", "reply": f"{place}: Weather unavailable, try later."}
     if not place:
         return unavailable
     try:

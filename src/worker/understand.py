@@ -68,11 +68,24 @@ MANDI_WORDS = {"BHAV", "BHAAV", "DAR", "RATE", "PRICE", "MANDI", "BAZAR", "BAJAR
                "बाजार"}
 
 
+SINGLE_WORDS = {
+    **{w: "Farmers: KANDA LASALGAON (price), MSP SOYABEAN, MAUSAM NASHIK, PM KISAN, ROJGAR (wage). Kisan Call Centre 1551"
+       for w in ("KISAN", "SHETKARI", "FARMER", "KHETI", "SHETI", "किसान", "शेतकरी", "शेती", "खेती")},
+    **{w: "Yojana: ask PM KISAN, PENSION, AYUSHMAN, RATION, SCHOLARSHIP, FASAL BIMA. Certificates: DAKHLA. Or HELP"
+       for w in ("YOJANA", "SCHEME", "SCHEMES", "YOJNA", "योजना")},
+    "PIN": "PIN code: send PIN + 6 digits, e.g. PIN 400601, to get district and post offices. Src India Post",
+    "PINCODE": "PIN code: send PIN + 6 digits, e.g. PIN 400601, to get district and post offices. Src India Post",
+}
+
+
 def menu_reply(command: str) -> str | None:
     """Return the menu or a sub-menu if the message asks for help; otherwise None."""
     text = command.translate(INDIC_DIGITS).strip().upper().rstrip(".!")
     if text in SUBMENU:
         return SUBMENU[text]
+    # One word is what people type on a keypad phone: point each to its service instead of "not sure".
+    if text in SINGLE_WORDS:
+        return SINGLE_WORDS[text]
     if text in MENU_WORDS or text.split()[:1] and text.split()[0] in {"HELP", "MENU", "MADAD", "मदत", "मदद"}:
         return MENU
     return None

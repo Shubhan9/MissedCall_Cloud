@@ -224,6 +224,6 @@ def handle(table: Any, text: str) -> dict[str, Any] | None:
                               "कितना", "CHECK", "LEVEL", "STATUS"}
         place = " ".join(w for w in words if w not in filler)
         if not place:
-            return {"intent": "AIR", "reply": "Air quality: send HAVA + city, e.g. HAVA THANE or हवा नाशिक. Src CPCB"}
+            return {"intent": "AIR", "reply": "Air quality: send HAVA + city, e.g. HAVA THANE, HAVA NASHIK or HAVA PUNE. Live from CPCB monitors"}
         return {"intent": "AIR", "reply": air_quality(table, place)}
     return None
