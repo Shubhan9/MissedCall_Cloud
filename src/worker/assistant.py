@@ -28,7 +28,7 @@ def lookup_scheme(scheme_id):
 
 def _language(text, lang):
     if re.search(r"[\u0900-\u097f]", text):
-        return "mr-deva" if lang.startswith("mr") or re.search("काय|कसे|माझ|आहे|कधी", text) else "hi-deva"
+        return "mr-deva" if lang.startswith("mr") or re.search("काय|कसे|कशी|कसा|माझ|आहे|कधी|कोण|किती|मिळेल|काढायच|करायच|नाही", text) else "hi-deva"
     if lang.endswith("-deva"):
         return lang.replace("-deva", "-latn")
     return lang
@@ -36,8 +36,9 @@ def _language(text, lang):
 
 def _unsure(lang):
     return {
-        "mr-deva": "खात्रीशीर माहिती नाही. HELP पाठवा. शेती 1551, ज्येष्ठ 14567, महिला 181, आपत्काल 112",
-        "hi-deva": "पक्की जानकारी नहीं। HELP भेजें। किसान 1551, बुजुर्ग 14567, महिला 181, आपात 112",
+        # Devanagari SMS fit 70 characters, so only the menu hint and 112 (the rest is in HELP).
+        "mr-deva": "खात्रीशीर माहिती नाही. HELP पाठवा. आपत्काल 112",
+        "hi-deva": "पक्की जानकारी नहीं। HELP भेजें। आपात 112",
         "mr-latn": "Pakki mahiti nahi. HELP pathva. Sheti 1551, jyeshtha 14567, mahila 181, emergency 112.",
         "hi-latn": "Pakki jankari nahi. HELP bhejein. Kisan 1551, buzurg 14567, mahila 181, emergency 112.",
     }.get(lang, "No verified answer. Text HELP. Farmers 1551, elders 14567, women 181, emergency 112.")
@@ -68,7 +69,13 @@ def _run_tool(name, args):
     return lookup_scheme(**args)
 
 
+# Generic "pension" questions get Maharashtra's own old-age pensions, from their official pages in schemes.json.
+PENSION_REPLY = ("Old-age pension in Maharashtra: Shravanbal or Sanjay Gandhi Niradhar. Apply at Tehsil or Talathi "
+                 "office. Src sjsa.maharashtra.gov.in")
+
+
 def _deterministic(text, lang):
+    """The verified scheme text for the scheme named in the question, in English (always one GSM-7 SMS)."""
     query = text.casefold().replace("-", " ").replace("_", " ")
     matches = []
     for entry in _schemes():
@@ -79,22 +86,31 @@ def _deterministic(text, lang):
     if not matches:
         return _unsure(lang), None
     entry = max(matches, key=lambda pair: pair[0])[1]
+    if entry["id"] == "NSAP_OLD_AGE":
+        state = next(e for e in _schemes() if e["id"] == "SHRAVANBAL")
+        return PENSION_REPLY, {**state, "source": state["official_url"]}
     host = urlsplit(entry["official_url"]).netloc.removeprefix("www.")
-    if lang in ("en", "auto"):
-        reply = entry["summary_en"]
-        if len(reply + " Src " + host) <= 140:
-            reply += " Src " + host
-    else:
-        intro = {"mr-latn": "Yojanechi adhikrut mahiti", "hi-latn": "Yojana ki adhikarik jankari",
-                 "mr-deva": "योजनेची अधिकृत माहिती", "hi-deva": "योजना की आधिकारिक जानकारी"}.get(lang, "Official information")
-        # A source referral is safer than inventing a translation during a model outage.
-        reply = f"{intro}: {host}"
-        if entry["helpline"]:
-            reply = f"{entry['helpline']}: {intro}. {host}"
+    # English for every language: the verified text, never a machine translation of it.
+    reply = entry["summary_en"]
+    if len(reply + " Src " + host) <= 140:
+        reply += " Src " + host
     return reply[:140], {**entry, "source": entry["official_url"]}
 
 
 def answer_free_text(text: str, lang: str) -> dict:
+    """Ask Bedrock first. If it is unsure, blocked by the grounding check, or unavailable, and the question
+    names a known scheme, answer with that scheme's verified text instead of "not sure"."""
+    result = _ask_bedrock(text, lang)
+    if result["grounded"]:
+        return result
+    reply, entry = _deterministic(text, _language(text, lang))
+    if entry:
+        result.update(reply=reply, grounded=True, sources=[entry["source"]],
+                      tools_used=list(dict.fromkeys([*result["tools_used"], "lookup_scheme"])))
+    return result
+
+
+def _ask_bedrock(text: str, lang: str) -> dict:
     """Return reply, grounding/provenance, token usage and guardrail status."""
     lang = _language(text, lang)
     result = {"reply": _unsure(lang), "grounded": False, "sources": [], "tools_used": [],
@@ -102,7 +118,6 @@ def answer_free_text(text: str, lang: str) -> dict:
     facts = []
     client = None
     reply = ""
-    deterministic = False
     try:
         client = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-south-1"),
                               config=Config(connect_timeout=1, read_timeout=3, retries={"total_max_attempts": 1}))
@@ -151,14 +166,10 @@ def answer_free_text(text: str, lang: str) -> dict:
                     "content": [{"json": data}], "status": "success" if ok else "error"}})
             messages.append({"role": "user", "content": outputs})
     except Exception:
-        reply, entry = _deterministic(text, lang)
-        facts = [entry] if entry else []
-        deterministic = True
-        if entry:
-            result["tools_used"].append("lookup_scheme")
+        return result  # answer_free_text falls back to the verified scheme text
 
     limit = 60 if lang.endswith("-deva") else 140
-    if facts and reply and len(reply) > limit and client is not None and not deterministic:
+    if facts and reply and len(reply) > limit and client is not None:
         # One bounded rewrite; the rewritten answer still has to pass grounding.
         try:
             compressed = client.converse(
@@ -182,8 +193,7 @@ def answer_free_text(text: str, lang: str) -> dict:
     if not facts or not reply or len(reply) > limit:
         return result
     guardrail_id = os.environ.get("GUARDRAIL_ID")
-    # A deterministic reply is the verified scheme text itself, so there is no model output to ground.
-    if guardrail_id and not deterministic:
+    if guardrail_id:
         # Fail closed on both intervention and API errors; never bypass a configured guardrail.
         result["guardrail"] = "BLOCKED"
         try:

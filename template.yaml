@@ -272,6 +272,12 @@ Resources:
             ApiId: !Ref MissedCallHttpApi
             Path: /stats
             Method: GET
+        ScamsGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MissedCallHttpApi
+            Path: /scams
+            Method: GET
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref CoreTable

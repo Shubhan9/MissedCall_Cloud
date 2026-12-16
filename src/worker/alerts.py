@@ -297,5 +297,16 @@ def poll_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     import app  # the worker module: same table and SMS sender as replies
 
     result = poll(app.ddb, lambda phone, msg: app.dispatch_sms(phone, msg, textbee_test=True))
+    # The same schedule raises missed daily check-ins and late applications.
+    import cases
+    import checkin
+    for name, sweep in (("checkins", checkin.sweep), ("late_cases", cases.sweep)):
+        try:
+            jobs = sweep(app.ddb)
+            for job in jobs:
+                app.send_scheduled(job)
+            result[name] = len(jobs)
+        except Exception as exc:  # one failing sweep must not stop the others
+            result[name] = f"error: {str(exc)[:120]}"
     print(json.dumps({"alerts_poll": result}))
     return result

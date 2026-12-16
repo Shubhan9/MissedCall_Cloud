@@ -21,11 +21,11 @@ MENU = ("Reply 1 Bhav/MSP, 2 Mausam/Hava/Alert, 3 Dakhla, 4 Yojana/Ration, 5 Fra
 SUBMENU = {
     "1": "Bhav: KANDA LASALGAON or TOMATO PUNE. Govt MSP: MSP SOYABEAN or MSP KAPUS. A missed call repeats your last answer",
     "2": "Mausam: MAUSAM NASHIK. Air: HAVA THANE. Govt disaster alerts: ALERT THANE, or ALERT ON THANE to get them by SMS",
-    "3": "Dakhla: send e.g. UTPANNA DAKHLA, JAAT DAKHLA, RAHIVASI DAKHLA, NAVIN RATION. Get where to apply + legal deadline",
+    "3": "Dakhla: UTPANNA DAKHLA, JAAT DAKHLA, NAVIN RATION = where + legal deadline. Applied? APPLIED UTPANNA 05-12, we SMS you if late",
     "4": "Yojana: ask e.g. pension kaise milega, PM Kisan, Ayushman. Ration quota: RATION PHH 4. Fake college? FAKE UNI + name",
     "5": "Money: FRAUD if money left your account. ROJGAR for rural jobs daily wage. PIN 400601 for district + post office",
     "6": "Report: WAGLE PANI NAHI or CENTRAL TRAIN LATE 20. Check: PANI WAGLE. Shown when 2+ people agree",
-    "7": "Safety: SAFE ADD 98xxxxxxxx saves a family number. Then SOS or 3 missed calls in 1 min alerts them. Emergency 112",
+    "7": "Safety: SAFE ADD 98xxxxxxxx saves family. SOS or 3 missed calls alerts them. CHECKIN ON: 1 missed call a day or family is told",
 }
 
 COMMODITY_WORDS = {
@@ -68,11 +68,24 @@ MANDI_WORDS = {"BHAV", "BHAAV", "DAR", "RATE", "PRICE", "MANDI", "BAZAR", "BAJAR
                "बाजार"}
 
 
+SINGLE_WORDS = {
+    **{w: "Farmers: KANDA LASALGAON (price), MSP SOYABEAN, MAUSAM NASHIK, PM KISAN, ROJGAR (wage). Kisan Call Centre 1551"
+       for w in ("KISAN", "SHETKARI", "FARMER", "KHETI", "SHETI", "किसान", "शेतकरी", "शेती", "खेती")},
+    **{w: "Yojana: ask PM KISAN, PENSION, AYUSHMAN, RATION, SCHOLARSHIP, FASAL BIMA. Certificates: DAKHLA. Or HELP"
+       for w in ("YOJANA", "SCHEME", "SCHEMES", "YOJNA", "योजना")},
+    "PIN": "PIN code: send PIN + 6 digits, e.g. PIN 400601, to get district and post offices. Src India Post",
+    "PINCODE": "PIN code: send PIN + 6 digits, e.g. PIN 400601, to get district and post offices. Src India Post",
+}
+
+
 def menu_reply(command: str) -> str | None:
     """Return the menu or a sub-menu if the message asks for help; otherwise None."""
     text = command.translate(INDIC_DIGITS).strip().upper().rstrip(".!")
     if text in SUBMENU:
         return SUBMENU[text]
+    # One word is what people type on a keypad phone: point each to its service instead of "not sure".
+    if text in SINGLE_WORDS:
+        return SINGLE_WORDS[text]
     if text in MENU_WORDS or text.split()[:1] and text.split()[0] in {"HELP", "MENU", "MADAD", "मदत", "मदद"}:
         return MENU
     return None

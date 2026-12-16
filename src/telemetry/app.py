@@ -4,6 +4,7 @@ Serves:
   - GET /traces?limit=20&date=YYYY-MM-DD
   - GET /health
   - GET /stats   (impact counters: today, last 7 days, all time)
+  - GET /scams   (Scam Radar campaigns, no reporter data, scam numbers partly masked)
 """
 
 from __future__ import annotations
@@ -60,6 +61,9 @@ def summarize(item: dict[str, Any]) -> dict[str, Any]:
         "avg_latency_ms": round(get("latency_ms_total") / n) if n else None,
         "bedrock_answers": get("bedrock_answers"), "bedrock_tokens": get("bedrock_tokens"),
         "cache_hits": get("cache_hits"), "sos_alerts": get("sos_alerts"),
+        "scam_checks": get("scam_checks"), "scam_high": get("scam_high"), "scam_warnings": get("scam_warnings"),
+        "checkins_ok": get("checkins_ok"), "checkins_missed": get("checkins_missed"),
+        "family_alerts": get("family_alerts"), "cases_late": get("cases_late"),
         "aws_cost_inr": round(get("cost_inr_micro") / 1_000_000, 4),
         "aws_cost_per_answer_inr": round(get("cost_inr_micro") / 1_000_000 / n, 5) if n else None,
     }
@@ -79,10 +83,34 @@ def stats() -> dict[str, Any]:
             "note": "Counts only. No phone numbers or message text are stored in these counters."}
 
 
+def scams(now: float | None = None) -> dict[str, Any]:
+    now = now or datetime.now(timezone.utc).timestamp()
+    item = ddb.get_item(Key={"PK": "SCAM#CAMPAIGNS", "SK": "ACTIVE"}).get("Item") or {}
+    campaigns = []
+    for c in json.loads(item.get("campaigns", "[]")):
+        if now - c["last_seen"] > 7 * 86400:
+            continue
+        campaigns.append({
+            "id": c["id"], "type": c["type"], "label": c["label"], "risk": c["risk"], "reports": c["reports"],
+            "phones": len([r for r in c["reporters"] if now - r[1] < 86400]), "first_seen": c["first_seen"],
+            "last_seen": c["last_seen"], "districts": sorted(d.title() for d in c["districts"]),
+            "sample": c["sample"], "numbers": [n[:2] + "xxxxx" + n[-3:] for n in c["numbers"]],
+            "domains": c["domains"], "warned": c.get("warnings_sent", 0)})
+    day = datetime.now(IST).date().isoformat()
+    today = ddb.get_item(Key={"PK": f"STATS#{day}", "SK": "COUNTS"}).get("Item") or {}
+    return {"campaigns": campaigns, "totals": {
+        "checks_today": int(today.get("scam_checks", 0)), "high_risk_today": int(today.get("scam_high", 0)),
+        "campaigns_active": len([c for c in campaigns if now - c["last_seen"] < 86400]),
+        "warnings_sent_today": int(today.get("scam_warnings", 0))},
+        "note": "Reported by phone users; grouped automatically. Numbers partly masked."}
+
+
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     raw_path = event.get("rawPath") or event.get("requestContext", {}).get("http", {}).get("path", "/traces")
     if raw_path.endswith("/stats"):
         return json_response(200, stats())
+    if raw_path.endswith("/scams"):
+        return json_response(200, scams())
     if raw_path.endswith("/health"):
         return json_response(
             200,

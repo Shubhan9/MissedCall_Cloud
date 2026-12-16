@@ -48,7 +48,9 @@ def test_tool_conversation_and_guardrail(monkeypatch, action, grounded):
     with patch("assistant.boto3.client", return_value=client):
         result = assistant.answer_free_text("PM Kisan benefits?", "en")
     validate(result)
-    assert result["grounded"] is grounded
+    # Blocked model text is never sent; the verified scheme text is sent instead.
+    assert result["grounded"]
+    assert result["reply"].startswith("PM-KISAN: Rs6000" if grounded else "PM-KISAN: Eligible farmers receive Rs6000")
     assert result["guardrail"] == ("PASSED" if grounded else "BLOCKED")
     assert result["in_tokens"] == 40 and result["out_tokens"] == 20
     assert result["tools_used"] == ["lookup_scheme"]
@@ -93,8 +95,19 @@ def test_guardrail_failure_no_bypass(monkeypatch, guard_error):
     client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
     with patch("assistant.boto3.client", return_value=client):
         result = assistant.answer_free_text("PM Kisan", "en")
-    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+    assert result["guardrail"] == "BLOCKED"
+    assert result["reply"] != "PM-KISAN: Rs6000/year in 3 instalments. Src pmkisan.gov.in"
+    assert result["reply"].startswith("PM-KISAN: Eligible farmers")
     validate(result)
+
+
+def test_blocked_without_known_scheme_says_unsure(monkeypatch):
+    monkeypatch.setenv("GUARDRAIL_ID", "guard")
+    client = model_answer()
+    client.apply_guardrail.return_value = {"action": "GUARDRAIL_INTERVENED"}
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("tell me about my benefits", "en")
+    assert not result["grounded"] and result["reply"].startswith("No verified answer")
 
 
 def test_guardrail_without_grounding_policy_fails_closed(monkeypatch):
@@ -103,7 +116,30 @@ def test_guardrail_without_grounding_policy_fails_closed(monkeypatch):
     client.apply_guardrail.return_value = {"action": "NONE"}
     with patch("assistant.boto3.client", return_value=client):
         result = assistant.answer_free_text("PM Kisan", "en")
-    assert not result["grounded"] and result["guardrail"] == "BLOCKED"
+    assert result["guardrail"] == "BLOCKED" and result["reply"].startswith("PM-KISAN: Eligible farmers")
+
+
+@pytest.mark.parametrize("text,lang,expected", [
+    ("Pension kaise milega?", "auto", "Old-age pension in Maharashtra: Shravanbal or Sanjay Gandhi Niradhar"),
+    ("वृद्ध पेन्शन कशी मिळेल", "auto", "Old-age pension in Maharashtra"),
+    ("vidhwa pension kaise milegi", "hi-latn", "NSAP includes widow pension"),
+    ("आयुष्मान कार्ड कसे काढायचे?", "auto", "PM-JAY: Eligible families have hospital cover up to Rs5 lakh"),
+])
+def test_unsure_model_falls_back_to_verified_scheme(text, lang, expected):
+    """Live 16 Dec: Bedrock said 'not sure' / the grounding check blocked these demo questions."""
+    client = MagicMock()
+    client.converse.side_effect = [message([{"text": "I am not sure."}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text(text, lang)
+    assert result["grounded"] and result["reply"].startswith(expected), result["reply"]
+    assert result["in_tokens"] == 20  # Bedrock was asked first
+    validate(result)
+
+
+@pytest.mark.parametrize("lang", ["mr-deva", "hi-deva"])
+def test_devanagari_unsure_fits_one_sms_uncut(lang):
+    reply = assistant._unsure(lang)
+    assert sanitize_and_fit_sms(reply, allow_unicode=True)["text"] == reply + " -MCC"  # nothing cut off
 
 
 def test_offline_fallback_is_verified_text_and_skips_guardrail(monkeypatch):
@@ -177,7 +213,7 @@ def test_unclosed_thinking_fails_closed():
     client = MagicMock()
     client.converse.side_effect = [message([call()]), message([{"text": "<thinking>unfinished"}])]
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan benefits", "en")
+        result = assistant._ask_bedrock("PM Kisan benefits", "en")
     assert not result["grounded"] and "thinking" not in result["reply"]
 
 
@@ -196,7 +232,7 @@ def test_oversized_rewrite_fails_closed():
     client = MagicMock()
     client.converse.side_effect = [message([call()]), message([{"text": "long " * 40}]), message([{"text": "still long " * 40}])]
     with patch("assistant.boto3.client", return_value=client):
-        result = assistant.answer_free_text("PM Kisan", "en")
+        result = assistant._ask_bedrock("PM Kisan", "en")
     assert not result["grounded"] and client.converse.call_count == 3
 
 
