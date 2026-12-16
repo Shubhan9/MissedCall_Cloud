@@ -41,9 +41,14 @@ class FakeTable:
         item = self.items.get((Key["PK"], Key["SK"]))
         return {"Item": dict(item)} if item else {}
 
-    def put_item(self, Item, ConditionExpression=None, **_):
+    def put_item(self, Item, ConditionExpression=None, ExpressionAttributeValues=None, **_):
         key = (Item["PK"], Item["SK"])
-        if ConditionExpression and key in self.items:
+        if ConditionExpression and "ver" in ConditionExpression:  # optimistic locking (shared.write)
+            current = self.items.get(key, {}).get("ver")
+            ok = current is None if "attribute_not_exists" in ConditionExpression else current == ExpressionAttributeValues[":v"]
+            if not ok:
+                raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+        elif ConditionExpression and key in self.items:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         self.items[key] = dict(Item)
 

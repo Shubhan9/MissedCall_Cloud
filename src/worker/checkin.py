@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import safety
+import shared
 
 IST = timezone(timedelta(hours=5, minutes=30))
 INDEX_KEY = {"PK": "CHECKIN#ALL", "SK": "LIST"}
@@ -65,18 +66,27 @@ def parse_time(text: str) -> int | None:
     return hour * 60 + minute
 
 
+class Doc(dict):
+    """The whole list, plus the version it was read at (for a safe write)."""
+    ver = 0
+
+
 def _load(table: Any) -> dict[str, dict[str, Any]]:
-    item = table.get_item(Key=INDEX_KEY, ConsistentRead=True).get("Item") or {}
+    item, ver = shared.read(table, INDEX_KEY)
     try:
-        return json.loads(item.get("data") or "{}")
+        doc = Doc(json.loads(item.get("data") or "{}"))
     except ValueError:
-        return {}
+        doc = Doc()
+    doc.ver = ver
+    return doc
 
 
 def _save(table: Any, users: dict[str, dict[str, Any]]) -> None:
     if len(users) > MAX_USERS:
-        users = dict(sorted(users.items(), key=lambda kv: kv[1].get("since", 0))[-MAX_USERS:])
-    table.put_item(Item={**INDEX_KEY, "data": json.dumps(users, separators=(",", ":"))})
+        ver = users.ver
+        users = Doc(sorted(users.items(), key=lambda kv: kv[1].get("since", 0))[-MAX_USERS:])
+        users.ver = ver
+    shared.write(table, INDEX_KEY, {"data": json.dumps(users, separators=(",", ":"))}, getattr(users, "ver", 0))
 
 
 def is_command(command: str) -> bool:
@@ -103,6 +113,10 @@ def _mark_ok(table: Any, users: dict[str, Any], key: str, phone: str, now: float
 
 
 def mark_missed_call(table: Any, phone: str, *, now: float | None = None) -> dict[str, Any] | None:
+    return shared.retry(lambda: _mark_missed_call(table, phone, now=now))
+
+
+def _mark_missed_call(table: Any, phone: str, *, now: float | None = None) -> dict[str, Any] | None:
     """A single missed call from someone with check-in on counts as today's check-in."""
     now = now or time.time()
     users = _load(table)
@@ -114,6 +128,11 @@ def mark_missed_call(table: Any, phone: str, *, now: float | None = None) -> dic
 
 def handle(table: Any, phone: str, command: str, *, session: str | None = None,
            now: float | None = None) -> dict[str, Any] | None:
+    return shared.retry(lambda: _handle(table, phone, command, session=session, now=now))
+
+
+def _handle(table: Any, phone: str, command: str, *, session: str | None = None,
+            now: float | None = None) -> dict[str, Any] | None:
     now = now or time.time()
     key = safety.owner_key(phone, session)
     if command in OK_WORDS or command == "CHECKIN OK":
@@ -158,6 +177,10 @@ def handle(table: Any, phone: str, command: str, *, session: str | None = None,
 
 
 def sweep(table: Any, *, now: float | None = None) -> list[dict[str, Any]]:
+    return shared.retry(lambda: _sweep(table, now=now))
+
+
+def _sweep(table: Any, *, now: float | None = None) -> list[dict[str, Any]]:
     """Find everyone past their check-in time today with no check-in, once per day.
 
     Returns jobs {"phone", "real", "result"}: the caller sends result["reply"] to phone and

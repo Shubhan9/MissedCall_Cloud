@@ -215,6 +215,10 @@ def test_unclosed_thinking_fails_closed():
     with patch("assistant.boto3.client", return_value=client):
         result = assistant._ask_bedrock("PM Kisan benefits", "en")
     assert not result["grounded"] and "thinking" not in result["reply"]
+    with patch("assistant.boto3.client", return_value=client):
+        client.converse.side_effect = [message([call()]), message([{"text": "<thinking>unfinished"}])]
+        fallback = assistant.answer_free_text("PM Kisan benefits", "en")
+    assert "thinking" not in fallback["reply"] and "pmkisan.gov.in" in fallback["reply"]  # verified text instead
 
 
 def test_long_answer_gets_one_bounded_rewrite():

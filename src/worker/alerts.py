@@ -206,7 +206,13 @@ def subs_label(place: str) -> str:
 
 
 def set_subscription(table: Any, phone: str, place_key: str | None) -> None:
-    item = table.get_item(Key=SUBS_KEY, ConsistentRead=True).get("Item") or {}
+    import shared
+    shared.retry(lambda: _set_subscription(table, phone, place_key))
+
+
+def _set_subscription(table: Any, phone: str, place_key: str | None) -> None:
+    import shared
+    item, ver = shared.read(table, SUBS_KEY)
     subs = json.loads(item.get("by_place", "{}"))
     for k in list(subs):
         subs[k] = [p for p in subs[k] if p != phone]
@@ -214,7 +220,7 @@ def set_subscription(table: Any, phone: str, place_key: str | None) -> None:
             del subs[k]
     if place_key:
         subs.setdefault(place_key, []).append(phone)
-    table.put_item(Item={**SUBS_KEY, "by_place": json.dumps(subs)})
+    shared.write(table, SUBS_KEY, {"by_place": json.dumps(subs)}, ver)
 
 
 # ---------------- Replies ----------------
