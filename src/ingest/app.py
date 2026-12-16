@@ -183,7 +183,7 @@ def handle_textbee(event: dict[str, Any], raw_body: str) -> dict[str, Any]:
     if not allowed:
         return rate_limited(limit, count)
     return enqueue({
-        "phone": phone_e164, "channel": "SMS", "text": command[:160], "lang": "auto",
+        "phone": phone_e164, "channel": "SMS", "text": command[:600], "lang": "auto",
         "simulate_rupee_trap": False, "textbee_sms_id": sms_id,
     })
 
@@ -240,7 +240,7 @@ def handle_emulator(event: dict[str, Any], raw_body: str) -> dict[str, Any]:
     # without ever touching a real number.
     session = re.sub(r"[^a-zA-Z0-9]", "", str(payload.get("session") or ""))[:24]
     return enqueue({
-        "phone": DEMO_EMULATOR_PHONE, "channel": channel, "text": text[:160], "lang": lang,
+        "phone": DEMO_EMULATOR_PHONE, "channel": channel, "text": text[:600], "lang": lang,
         "simulate_rupee_trap": bool(payload.get("simulate_rupee_trap", False)),
         **({"session": session} if session else {}),
     })

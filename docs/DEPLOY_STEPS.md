@@ -57,6 +57,7 @@ python scripts/smoke_test.py https://<dev-api-endpoint>
 - The water report then `PANI WAGLE` shows "1 person reported…". Run the script a second time and it says "reported by 2 people".
 - `SAFE ADD` and `SOS` work.
 - `ALERT RAJASTHAN` (or any state with a warning that day) gives an official NDMA SACHET alert, and `इशारा ठाणे` gives either Thane's alert or "No active official alert for Thane". `FRAUD`, `ROJGAR` (Rs317/day), `RATION PHH 4` (20kg), `PIN 422001` (Nashik) and `FAKE UNI MAHARASHTRA` all answer.
+- Forward any scam SMS from a phone (or paste one into the smoke test): the reply starts "SCAM ALERT". `CHECK <that number>` says it was reported. `https://<api>/scams` lists the campaign.
 - In the AWS console, EventBridge → Scheduler shows `AlertPollerFunctionEvery15Minutes` as Enabled.
 - **Every line says `1seg`.**
 - The deploy output includes `ImpactDashboardURL`. Open it in the AWS console to see the CloudWatch graphs.

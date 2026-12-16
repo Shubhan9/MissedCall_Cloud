@@ -27,6 +27,7 @@ import alerts
 import community
 import facts
 import rights
+import scam
 import safety
 import stats
 import understand
@@ -161,9 +162,11 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
     except Exception:
         delivery_status = "DISPATCH_ERROR_FALLBACK"
     now_epoch = int(time.time())
-    steps = ["API_GW", "SQS", "LAMBDA"] + ([ddb_step] if ddb_step else [])
+    tokens = int(result.get("tokens", 0))
+    steps = ["API_GW", "SQS", "LAMBDA"] + (["BEDROCK"] if tokens else []) + ([ddb_step] if ddb_step else [])
+    warnings = result.get("fanout_kind") == "SCAM_WARNING"
     if result["fanout"]:
-        steps.append("SOS_FANOUT")
+        steps.append("SCAM_WARNING" if warnings else "SOS_FANOUT")
     steps.extend(["GSM_GUARD", "SMS_OUT"])
     trace_item = {
         "PK": f"{'PRIVATE_TRACE' if real_phone else 'TRACE'}#{datetime.now(timezone.utc).strftime('%Y-%m-%d')}",
@@ -181,11 +184,13 @@ def send_direct(job: dict[str, Any], phone: str, result: dict[str, Any], source_
         "raw_encoding": sms_pkg["raw_encoding"],
         "raw_segments": sms_pkg["raw_segments"],
         "saved_segments_vs_raw": sms_pkg["saved_segments_vs_raw"],
-        "tokens": 0,
+        "tokens": tokens,
         "latency_ms": max(1, int((time.time() - t0) * 1000)),
-        "cost_inr": estimate_aws_cost_inr(True, 0, 0),
+        "cost_inr": estimate_aws_cost_inr(not tokens, tokens, 0),
         "status": delivery_status,
-        "sos_alerts": len(result["fanout"]),
+        "sos_alerts": 0 if warnings else len(result["fanout"]),
+        "scam_warnings": len(result["fanout"]) if warnings else 0,
+        **({"scam_risk": result["scam_risk"], "scam_type": result["scam_type"]} if "scam_risk" in result else {}),
         "sos_alert_status": fanout_status,
         "pipeline_steps": steps,
         "expires_at": now_epoch + 604800,
@@ -227,6 +232,14 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if safety.is_safety_command(command_upper):
             handle_safety(job, phone, command_upper, textbee_sms_id, via_missed_calls, t0)
             continue
+        if not via_missed_calls:
+            real = bool(textbee_sms_id)
+            verdict = scam.handle(ddb, phone, raw_text, real,
+                                  reporter_key=phone if real else f"web:{job.get('session') or trace_id}")
+            if verdict:
+                if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                    send_direct(job, phone, verdict, textbee_sms_id, t0, "DDB_SCAM", raw_text)
+                continue
         menu = understand.menu_reply(raw_text)
         if menu:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
