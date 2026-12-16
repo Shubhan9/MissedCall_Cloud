@@ -230,6 +230,7 @@ Resources:
         Every15Minutes:
           Type: ScheduleV2
           Properties:
+            Name: !Sub "${AWS::StackName}-alerts-every15m"
             ScheduleExpression: rate(15 minutes)
             Description: Refresh official disaster alerts (NDMA SACHET) and push to subscribers
       Policies:

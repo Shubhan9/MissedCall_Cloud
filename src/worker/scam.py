@@ -10,6 +10,7 @@ the rules miss. Replies never call a message "safe": the best they say is "no co
 
 from __future__ import annotations
 
+import shared
 import hashlib
 import json
 import os
@@ -178,12 +179,16 @@ def similarity(a: set[str], b: set[str]) -> float:
 
 
 def load_campaigns(table: Any) -> list[dict[str, Any]]:
-    item = table.get_item(Key=CAMPAIGNS_KEY, ConsistentRead=True).get("Item") or {}
-    return json.loads(item.get("campaigns", "[]"))
+    return _load_versioned(table)[0]
 
 
-def save_campaigns(table: Any, campaigns: list[dict[str, Any]]) -> None:
-    table.put_item(Item={**CAMPAIGNS_KEY, "campaigns": json.dumps(campaigns, ensure_ascii=False)})
+def _load_versioned(table: Any) -> tuple[list[dict[str, Any]], int]:
+    item, ver = shared.read(table, CAMPAIGNS_KEY)
+    return json.loads(item.get("campaigns", "[]")), ver
+
+
+def save_campaigns(table: Any, campaigns: list[dict[str, Any]], ver: int) -> None:
+    shared.write(table, CAMPAIGNS_KEY, {"campaigns": json.dumps(campaigns, ensure_ascii=False)}, ver)
 
 
 def match_campaign(campaigns: list[dict[str, Any]], verdict: dict[str, Any], sh: set[str]) -> dict[str, Any] | None:
@@ -212,9 +217,15 @@ def place_of(subs: dict[str, list[str]], phone: str) -> str | None:
 def record_report(table: Any, phone: str, real_phone: bool, text: str, verdict: dict[str, Any],
                   now: float, reporter_key: str | None = None) -> tuple[dict[str, Any], list[tuple[str, str]]]:
     """Add the report to its campaign; return the campaign and any (phone, warning) messages to send."""
+    return shared.retry(lambda: _record_report(table, phone, real_phone, text, verdict, now, reporter_key))
+
+
+def _record_report(table: Any, phone: str, real_phone: bool, text: str, verdict: dict[str, Any],
+                   now: float, reporter_key: str | None) -> tuple[dict[str, Any], list[tuple[str, str]]]:
     now = int(now)
     reporter = sha(reporter_key or phone)  # browser visitors share one demo number, so their session counts
-    campaigns = [c for c in load_campaigns(table) if now - c["last_seen"] < 7 * DAY]
+    stored, ver = _load_versioned(table)
+    campaigns = [c for c in stored if now - c["last_seen"] < 7 * DAY]
     sh = shingles(text)
     campaign = match_campaign(campaigns, verdict, sh)
     if not campaign:
@@ -256,7 +267,7 @@ def record_report(table: Any, phone: str, real_phone: bool, text: str, verdict: 
         table.put_item(Item={**key, "reporters": json.dumps(reps[-200:]), "label": campaign["label"],
                              "expires_at": now + 90 * DAY})
     campaigns.sort(key=lambda c: -c["last_seen"])
-    save_campaigns(table, campaigns[:100])
+    save_campaigns(table, campaigns[:100], ver)
     return campaign, warnings
 
 

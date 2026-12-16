@@ -100,6 +100,22 @@ def test_browser_cannot_subscribe():
     assert ("ALERTS#SUBSCRIBERS", "ALL") not in t.items
 
 
+def test_feed_failure_does_not_claim_no_alerts():
+    with patch.object(alerts, "feed_ids", side_effect=OSError("unavailable")):
+        reply = alerts.answer(FakeTable(), "Thane", NOW)
+    assert "Cannot verify current alerts" in reply
+    assert "No active official alert" not in reply
+    assert one_sms(reply)
+
+
+def test_stale_feed_does_not_claim_current_verification(live):
+    table = FakeTable()
+    alerts.poll(table, None, NOW)
+    with patch.object(alerts, "feed_ids", side_effect=OSError("unavailable")):
+        reply = alerts.answer(table, "Thane", NOW + alerts.STALE_SECONDS + 1)
+    assert "Cannot verify current alerts" in reply
+
+
 @pytest.mark.parametrize("text,expected", [
     ("FRAUD", "Fraud debit? Call 1930 + your bank NOW. Reported in 3 working days"),
     ("mere paise kat gaye otp", "Fraud debit? Call 1930"),

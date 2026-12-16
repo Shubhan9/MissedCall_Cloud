@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import safety
+import shared
 
 IST = timezone(timedelta(hours=5, minutes=30))
 INDEX_KEY = {"PK": "CASES#ALL", "SK": "LIST"}
@@ -72,19 +73,28 @@ def _fmt(d: date) -> str:
     return d.strftime("%d %b").lstrip("0")
 
 
+class Doc(dict):
+    """The whole list, plus the version it was read at (for a safe write)."""
+    ver = 0
+
+
 def _load(table: Any) -> dict[str, list[dict[str, Any]]]:
-    item = table.get_item(Key=INDEX_KEY, ConsistentRead=True).get("Item") or {}
+    item, ver = shared.read(table, INDEX_KEY)
     try:
-        return json.loads(item.get("data") or "{}")
+        doc = Doc(json.loads(item.get("data") or "{}"))
     except ValueError:
-        return {}
+        doc = Doc()
+    doc.ver = ver
+    return doc
 
 
 def _save(table: Any, users: dict[str, list[dict[str, Any]]]) -> None:
-    users = {k: v for k, v in users.items() if v}
+    ver = getattr(users, "ver", 0)
+    users = Doc({k: v for k, v in users.items() if v})
     if len(users) > MAX_USERS:
-        users = dict(sorted(users.items(), key=lambda kv: max(c["added"] for c in kv[1]))[-MAX_USERS:])
-    table.put_item(Item={**INDEX_KEY, "data": json.dumps(users, separators=(",", ":"))})
+        users = Doc(sorted(users.items(), key=lambda kv: max(c["added"] for c in kv[1]))[-MAX_USERS:])
+    users.ver = ver
+    shared.write(table, INDEX_KEY, {"data": json.dumps(users, separators=(",", ":"))}, getattr(users, "ver", 0))
 
 
 def _parse_date(text: str, today: date) -> date | None | str:
@@ -138,6 +148,11 @@ def late_message(case: dict[str, Any]) -> str:
 
 def handle(table: Any, phone: str, command: str, *, session: str | None = None,
            now: float | None = None) -> dict[str, Any] | None:
+    return shared.retry(lambda: _handle(table, phone, command, session=session, now=now))
+
+
+def _handle(table: Any, phone: str, command: str, *, session: str | None = None,
+            now: float | None = None) -> dict[str, Any] | None:
     now = now or time.time()
     today = _today(now)
     key = safety.owner_key(phone, session)
@@ -197,6 +212,10 @@ def handle(table: Any, phone: str, command: str, *, session: str | None = None,
 
 
 def sweep(table: Any, *, now: float | None = None) -> list[dict[str, Any]]:
+    return shared.retry(lambda: _sweep(table, now=now))
+
+
+def _sweep(table: Any, *, now: float | None = None) -> list[dict[str, Any]]:
     """Once per case, on the first day after the deadline (from 9 AM IST), send the late message."""
     now = now or time.time()
     today = _today(now)

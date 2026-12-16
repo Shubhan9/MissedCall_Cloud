@@ -45,7 +45,7 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 8. Added official disaster alerts (NDMA SACHET, polled every 15 minutes by EventBridge Scheduler, with SMS subscriptions), bank-fraud guidance that switches to the new RBI rule on 1 Jan 2027, rural jobs wages for every state, ration entitlement, PIN lookup, the UGC fake-university check and a below-MSP flag on mandi prices.
 9. Built Scam Radar: forward a suspicious SMS from any phone and get a verdict; reports are grouped into campaigns, numbers can be checked with CHECK, and district subscribers are warned when a campaign spreads.
 10. Built a daily check-in (one free missed call a day; family told if it is missed) and a deadline watch (APPLIED + date: due date by law, and an SMS the day it is late, with who to appeal to). Both run on the existing 15-minute EventBridge schedule.
-11. Wrote 430 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, scam verdicts and campaigns, check-ins and deadline reminders, rate limits, SOS, and one-segment replies.
+11. Wrote 439 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, scam verdicts and campaigns, check-ins and deadline reminders, rate limits, SOS, and one-segment replies.
 
 ### Scope and honesty
 - There is no official live API for Mumbai suburban trains or ward water supply. Community reports fill the gap and are always labelled unverified.
@@ -53,6 +53,31 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 - No personal status checks (they need OTPs or logins), and no certificate fees (not on official pages).
 - SOS is not an emergency service; every reply points to 112.
 - The Android gateway is for the pilot. The production route (SNS with a TRAI DLT template) is coded but not registered.
+
+### AWS architecture
+
+```mermaid
+flowchart TD
+    Web[Browser handset] --> API[Amazon API Gateway HTTP API]
+    Phone[Physical handset] <-->|Cellular SMS| Gateway[TextBee Android gateway]
+    Gateway -->|Signed webhook| API
+    CloudFront[Amazon CloudFront] -->|Serves frontend| Web
+    S3[Amazon S3] -->|Frontend files| CloudFront
+    API -->|POST webhook| Ingest[AWS Lambda ingest]
+    Ingest --> Queue[Amazon SQS]
+    Queue --> Worker[AWS Lambda worker]
+    Queue -->|Failed queue jobs| DLQ[SQS dead-letter queue]
+    Worker -->|Physical SMS reply| Gateway
+    Worker -->|Grounded tool-use assistant| Bedrock[Amazon Bedrock Nova Lite + Guardrails]
+    Ingest -->|Rate counter| DynamoDB[Amazon DynamoDB]
+    Worker -->|Cache, context and traces| DynamoDB
+    API -->|GET traces| Telemetry[AWS Lambda telemetry]
+    Telemetry -->|Reads public traces| DynamoDB
+    Scheduler[EventBridge Scheduler] --> Poller[AWS Lambda alert poller]
+    Poller --> DynamoDB
+    Poller -->|Subscriber SMS| Gateway
+    Worker --> Logs[Amazon CloudWatch Logs and metrics]
+```
 
 ### Links
 - [Live prototype](https://d2c7qf5fnxe561.cloudfront.net/)

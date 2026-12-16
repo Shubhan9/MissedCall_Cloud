@@ -200,6 +200,46 @@ def test_scheme_metadata():
                   "tools_used": [], "in_tokens": 0, "out_tokens": 0, "guardrail": "SKIPPED"})
 
 
+def test_model_thinking_is_not_part_of_sms():
+    client = MagicMock()
+    final = "PM-KISAN: Rs6000/year for eligible farmers. Src pmkisan.gov.in"
+    client.converse.side_effect = [message([call()]), message([{"text": "<thinking>" + "internal " * 30 + "</thinking>" + final}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan benefits", "en")
+    assert result["reply"] == final and result["grounded"]
+
+
+def test_unclosed_thinking_fails_closed():
+    client = MagicMock()
+    client.converse.side_effect = [message([call()]), message([{"text": "<thinking>unfinished"}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant._ask_bedrock("PM Kisan benefits", "en")
+    assert not result["grounded"] and "thinking" not in result["reply"]
+    with patch("assistant.boto3.client", return_value=client):
+        client.converse.side_effect = [message([call()]), message([{"text": "<thinking>unfinished"}])]
+        fallback = assistant.answer_free_text("PM Kisan benefits", "en")
+    assert "thinking" not in fallback["reply"] and "pmkisan.gov.in" in fallback["reply"]  # verified text instead
+
+
+def test_long_answer_gets_one_bounded_rewrite():
+    client = MagicMock()
+    final = "PM-KISAN: Rs6000/year. Src pmkisan.gov.in"
+    client.converse.side_effect = [message([call()]), message([{"text": "long " * 40}]), message([{"text": final}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant.answer_free_text("PM Kisan", "en")
+    assert result["reply"] == final and result["grounded"]
+    assert client.converse.call_count == 3
+    assert result["in_tokens"] == 60 and result["out_tokens"] == 30
+
+
+def test_oversized_rewrite_fails_closed():
+    client = MagicMock()
+    client.converse.side_effect = [message([call()]), message([{"text": "long " * 40}]), message([{"text": "still long " * 40}])]
+    with patch("assistant.boto3.client", return_value=client):
+        result = assistant._ask_bedrock("PM Kisan", "en")
+    assert not result["grounded"] and client.converse.call_count == 3
+
+
 @pytest.mark.parametrize("used,grounded,ttl,text", [
     ([], True, 86400, "PM Kisan"),
     (["get_weather"], True, 10800, "Will it rain?"),
