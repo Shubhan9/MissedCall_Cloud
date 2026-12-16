@@ -27,6 +27,7 @@ Phones are nearly universal in India. Internet use is not.
 |---|---|---|
 | Rural households with a phone | **94.2%** | NSO, Comprehensive Annual Modular Survey 2022-23 ([PIB](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2063571)) |
 | People under mobile broadband coverage who don't use mobile internet | **~710 million**: 47% of the population, 36% of adults | GSMA Intelligence 2025 ([Voice&Data](https://www.voicendata.com/telecom/indias-mobile-internet-gap-leaves-710-million-people-offline-12553445)) |
+| People aged 60+ who live alone | **5.7%** (9% of older women) | Longitudinal Ageing Study in India (LASI) Wave 1, IIPS 2020 |
 | Rural women aged 15–49 who have ever used the internet | **24.6%** (NFHS-5, 2019-21), **58.6%** (NFHS-6, 2023-24) | NFHS, via [Dataful](https://insights.dataful.in/articles/womens-internet-use-nearly-doubles-but-access-gaps-remain) |
 | Farm holdings of 2 hectares or less | **88%** | RBI, citing Agriculture Census 2021-22 (provisional) ([RBI](https://website.rbi.org.in/documents/87730/30842423/19thCDDeshmukhMemorialLecture28112024.pdf)) |
 

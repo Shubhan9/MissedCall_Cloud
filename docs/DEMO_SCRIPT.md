@@ -1,125 +1,175 @@
 # MissedCall Cloud: 3-minute demo script
 
-Demo Day, Techfest IIT Bombay, 17 Dec 2026. You get 3 minutes of demo, then 2 minutes of Q&A.
+This is for Demo Day at Techfest IIT Bombay on 17 Dec 2026: a 3-minute demo, then 2 minutes of Q&A.
+
+**The story:** a ₹1,000 phone with no internet gets three things that normally need a smartphone and someone who knows the system:
+1. **Neighbours warn each other about a scam** (Scam Radar)
+2. **The legal deadline is tracked for you** (Deadline Watch)
+3. **Family knows you're OK** (Daily check-in)
+
+Every beat happens on a real phone, and the projector shows the AWS pipeline doing the work.
 
 ## Roles
-- **A, the speaker.** Holds the keypad phone and does all the talking.
-- **B, phones and screen.** Runs the laptop (browser handset with the AWS pipeline on the projector), the gateway Android phone, and the teammate phone that receives the SOS.
+- **A, the speaker.** Does all the talking and drives the laptop.
+- **B, phones.** Holds the keypad phone (the "Nokia") and the teammate phone ("Phone B"). B lifts each phone toward the judges when its SMS arrives.
 
 ## On the projector
-The browser handset (the CloudFront URL) shows the AWS pipeline on the right. A large-text sticky note or slide shows **the gateway phone number** and three commands: `KANDA LASALGAON`, `pension kaise milega?`, `SOS`.
+- The live site (CloudFront URL), zoomed to 110–125%.
+- The phone emulator and the AWS pipeline both on screen, with the Scam Radar panel just below.
 
 ---
 
-## The script (≈420 spoken words)
+## The script (about 380 spoken words; leave pauses for the SMS to arrive)
 
-### 0:00–0:25 · Hook
-*(A holds up the keypad phone.)*
+### 0:00–0:20 · Hook
+*(A holds up the Nokia.)*
 
-> "This is a ₹1,000 phone. No internet, no apps. India has about 710 million people who live under mobile signal but don't use mobile internet. That's GSMA's 2025 number. But almost every rural home has a phone: 94% in the government's own survey.
+> "This is a ₹1,000 phone. No internet, no apps. About 710 million Indians live under mobile signal but don't use mobile internet; that's GSMA's 2025 figure. They're exactly who scammers target and government offices keep waiting.
 >
-> So we asked: what if the cloud could answer **this** phone? No data, no app, not even a rupee to ask."
+> With MissedCall Cloud, this phone sends one SMS or one free missed call. AWS does the thinking and sends one SMS back. Three things, live."
 
-### 0:25–1:05 · Live: a missed call becomes a price
-*(A gives a missed call from the keypad phone to the gateway number. While it rings and drops:)*
+### 0:20–1:20 · Scam Radar: the main moment
+*(A turns the laptop to a judge.)*
 
-> "I just gave a missed call. Free for me. Indians already do this with banks to check a balance."
+> "Say you just got this electricity-cut scam. Could you click **'Another person forwards a reworded copy'**?"
 
-*(About 5–10 seconds later the SMS arrives. A reads it aloud and B holds the phone to the camera or the front row.)*
+*(The judge clicks it. The pipeline lights up and the reply says SCAM ALERT.)*
 
-> "Today's onion price at Lasalgaon, from the government's AGMARKNET data, with the market and the date. The missed call repeats my last question, so a farmer gets the morning price with one tap. If Lasalgaon hasn't reported yet, it says so honestly and gives the median across every market that has."
+> "That went API Gateway, then SQS, then a Lambda worker, then Bedrock behind Guardrails. It was flagged as a scam and saved as a **campaign** in DynamoDB."
 
-### 1:05–1:45 · Live: a judge asks, in their own words
-*(A turns to a judge.)*
+*(B forwards the scam from the Nokia. It's the other wording, saved on the phone that morning.)*
 
-> "Sir/Ma'am, could you text this number from your own phone, in Hindi or English, anything like *'pension kaise milega?'*"
+> "Now a second person, on a keypad phone, forwards the same scam **in different words**."
 
-*(While they type, B runs the same question on the browser handset so the projector shows the pipeline.)*
+*(The reply arrives. B reads it out:* **"SCAM ALERT: … 2 people reported it today."** *)*
 
-> "On screen is that same kind of request moving through AWS. API Gateway takes it, SQS queues it, Lambda handles it. Amazon Bedrock understands the Hinglish and can only answer by calling tools: live mandi prices, live weather, and our file of 23 official schemes and helplines. Then **Bedrock Guardrails** checks the answer against that data. If it isn't grounded, the user gets the right helpline instead of a made-up answer. Finally, our encoding guard keeps it to **one SMS**. A single rupee symbol would silently double the cost."
+> "It knew these were the same scam even though the words differ. Look at the Scam Radar panel: the campaign just turned **Spreading**."
 
-*(The judge's phone buzzes. Ask them to read it out.)*
+*Say the next line only if it passed on live tonight: Phone B, which sent `ALERT ON THANE`, gets "SCAM WARNING Thane: … SMS spreading".*
 
-### 1:45–2:25 · Live: safety, for when typing isn't safe
-> "It isn't only farmers. Elderly people and women ask us about pensions, ration and Ayushman cards, but we also built this."
+> "…and everyone in that district who signed up was just warned **before** the scam reached them. Numbers are partly hidden, reporters are never shown, and we never tell anyone a message is 'safe'."
 
-*(A gives 3 quick missed calls from the keypad phone, all within one minute. Wait at least 60 s after the price missed call before starting. B holds up the teammate's phone.)*
+### 1:20–1:55 · Deadline Watch
+*(A types on the site: `APPLIED UTPANNA 20-11`.)*
 
-> "Earlier this phone saved a trusted contact with `SAFE ADD`. If she can't type, three missed calls within a minute alert her family: *'may need help, call now, dial 112.'* It works on any phone, and it always points to 112, because we're not an emergency service."
+> "Most people don't know an income certificate has a **15-day legal limit** under Maharashtra's Right to Public Services Act. You just text the day you applied."
 
-*(Teammate's phone buzzes and B shows it.)*
+*(The reply reads:* "12 days LATE: Income certificate was due 05-12 (15 days by law, RTS Act). Appeal to Tahsildar with your application number…" *)*
 
-### 2:25–2:50 · Why AWS, and what it costs
-> "It's all serverless in AWS Mumbai, one SAM template. The AWS cost per answer is under a paisa, and the SMS itself is the real cost, which is why we fight for one segment. The Android gateway is for the pilot. The production path, Amazon SNS with a registered DLT template, is already coded."
+> "It says you're 12 days late, and who to appeal to. Text it on the day you apply, and an **EventBridge** schedule checks every 15 minutes and texts you the morning after the deadline passes. It also covers caste and domicile certificates and RTI. Under the RTI Act, no reply in 30 days counts as a refusal."
 
-### 2:50–3:00 · Close
-> "Farmers today. Tomorrow, any public information that fits in 160 characters, for anyone with a phone. MissedCall Cloud: the cloud, for the phone people already have. Thank you."
+### 1:55–2:35 · Daily check-in
+*(B holds up Phone B. It already shows the alert, which was set up before the demo.)*
+
+> "This grandmother lives alone. She turned on a daily check-in: **one free missed call a day**. Today she didn't call, so her son automatically got this:"
+
+*(B reads:* **"Check-in missed: … has not given their daily missed call. Please call them…"** *)*
+
+> "Now she remembers."
+
+*(B gives **one** missed call from the Nokia to the gateway number: one ring, then hang up.)*
+
+*(Phone B buzzes:* **"Update: … checked in and says they are OK."** *)*
+
+> "It cost her nothing, and her son can stop worrying."
+
+### 2:35–3:00 · Why AWS, and the close
+*(A points at the pipeline.)*
+
+> "It's all serverless in AWS Mumbai, in one SAM template. API Gateway and SQS with a dead-letter queue. Lambda workers. Bedrock Nova behind Guardrails, falling back to verified answers. DynamoDB with conflict-safe writes. EventBridge for reminders. CloudWatch metrics. Every reply fits in one SMS, and 439 automated tests run on it.
+>
+> Any phone, no internet. MissedCall Cloud. Thank you."
 
 ---
-
-## Night-before checklist
-- [ ] Deploy `demo-day` to the **live stack** (`STACK_NAME=missedcall-cloud`) with every TextBee setting filled in. Confirm `/health` works and the CloudFront page loads.
-- [ ] `DEMO_OPEN_UNTIL` covers all of 17 Dec (`1797532140` = 17 Dec 23:59 IST).
-- [ ] **Prime the keypad phone:** text `KANDA LASALGAON` once, so its missed call repeats the price. Then `SAFE ADD <teammate number>`.
-- [ ] **Gateway phone:** TextBee signed in, MacroDroid *Call Missed → HTTP POST* tested, battery-saver **off**, mobile data on, charger packed. Check the SIM's daily SMS cap (often 100/day) and its balance.
-- [ ] Run the whole script twice end to end and time it.
-- [ ] **Warm the cache** about 10 minutes before going on stage by sending `KANDA LASALGAON` from the browser, so the first live reply is instant.
-- [ ] **Record a backup video** of the full flow tonight, in case venue network fails.
-- [ ] Bring a phone hotspot for the laptop and gateway phone; venue Wi-Fi is unreliable.
 
 ## If something fails on stage
 | Failure | Say | Do |
 |---|---|---|
-| The SMS reply hasn't arrived after 15 s | "Mobile networks at a venue with a thousand phones. Here's the same request on AWS." | Run it on the browser handset and show the reply plus the pipeline. Keep talking; the SMS usually lands mid-sentence. |
-| The judge's text doesn't arrive | "Let me send it from ours so you can see it." | Send the question from the keypad phone or the browser. |
-| Bedrock is slow or failing | Nothing. The backup answers from the verified file automatically. | Carry on. |
-| SOS isn't delivered | "Here's what the family receives." | Show the SOS step in the browser pipeline (`SOS` button). |
+| The Nokia's scam reply hasn't arrived after 15 s | "Mobile network at a venue with a thousand phones. Here's the same thing on AWS." | Click **"Forward a scam SMS"** on the site. The count and the Spreading card show the same thing. Keep talking; the SMS usually arrives mid-sentence. |
+| The district warning doesn't reach Phone B | Nothing. | Point at the "neighbours warned" tile on the Scam Radar panel. |
+| The missed call isn't detected after 15 s | "Or she can just text OK." | B sends `OK` from the Nokia. The same update goes to Phone B. |
+| Phone B shows no "Check-in missed" | "Here's what her son receives." | Show the CHECKIN_MISSED trace in the pipeline or recent traces. |
+| Bedrock is slow or failing | Nothing. The verified fallback answers automatically. | Carry on. |
 | Everything is down | "We recorded this run last night." | Play the backup video. |
+
+> ⚠️ **Never give 3 missed calls within a minute: that triggers SOS.** For the check-in, give one ring, then hang up.
+
+---
+
+## Checklist
+
+### Tonight (16 Dec)
+- [ ] The team leader deploys `demo-day` to live (backend redeploy, then frontend). Check that `/health` and the CloudFront page load.
+- [ ] `DEMO_OPEN_UNTIL` covers all of 17 Dec (`1797532140` = 17 Dec 23:59 IST).
+- [ ] **Test the two parts that haven't been tested on live yet**:
+  - the district SCAM WARNING reaching Phone B
+  - a single missed call being detected (live stats show 0 missed calls so far)
+
+  If either fails, cut that line from the script and use the fallback.
+- [ ] **Gateway phone:**
+  - TextBee is receiving.
+  - MacroDroid's *Call Missed → HTTP POST* works.
+  - TextBee and MacroDroid batteries are set to **Unrestricted**.
+  - Mobile data is on, and the charger is packed.
+  - Check the SIM's daily SMS cap and balance.
+- [ ] Rehearse the whole script twice **on the website only**. The Nokia only gets 8 SMS a day, so save them for tomorrow. Time it; if it runs over 3:00, shorten Deadline Watch first.
+- [ ] **Record a backup video** of the full flow.
+- [ ] Bring a phone hotspot for the laptop and gateway phone.
+
+### Morning of 17 Dec
+- [ ] From another phone, send the reworded scam text (the `SCAM_2` wording in `frontend/src/App.tsx`) **to the Nokia**, so on stage B only has to press Forward.
+- [ ] From the Nokia, send `SAFE ADD <Phone B number>`, then `CHECKIN ON <time>`.
+  - Set the time **at least 30 minutes before your slot**, because the sweep runs every 15 minutes.
+  - After that, **don't call from the Nokia** until the demo.
+- [ ] Phone B sends `ALERT ON THANE` (only if the district warning passed tonight).
+- [ ] Nokia SMS budget: 2 before the demo and 1–2 on stage, so it stays under 8.
+
+### 30 minutes before the slot
+- [ ] Phone B already shows "Check-in missed". If it doesn't, wait for the next 15-minute sweep.
+- [ ] Optional clean slate: the team leader deletes the DynamoDB item `SCAM#CAMPAIGNS` / `ACTIVE`, so the count goes from 1 to 2 on stage.
+- [ ] Laptop: open the site, zoom in, close the other tabs.
+- [ ] **Phones off silent**, so the judges hear each SMS arrive.
 
 ---
 
 ## Q&A (2 minutes; keep each answer under 20 seconds)
 
-**"Farmers have smartphones now. Why SMS?"**
-Many do, and this works for them too. We build for the floor, not the ceiling. Shared family phones, empty data packs, weak signal in the field, and English portals behind logins all block access. SMS needs none of that, and the answer stays on the phone to reread.
+**"Everyone has smartphones now. Why SMS?"**
+We build for the floor, not the ceiling. Shared family phones, empty data packs, weak signal, and portals that need a login all shut people out. SMS and missed calls need none of that, and a missed call costs nothing.
 
-**"How is this different from Kisan Call Centre or the government's SMS services?"**
-Kisan Call Centre is a voice queue, and we point people to it when we're unsure. Government SMS services mostly push broadcasts. Ours is on demand, answers free-text questions with live data, works by missed call, and adds a safety alert.
+**"How do you catch a reworded scam?"**
+We match on what a scam needs, not on its exact words: its type, the phone numbers and links in it, and key phrases. Reports that look alike are grouped into one campaign. A district is only warned once **2 or more different people** report it, so one person can't trigger an alert.
+
+**"Could people abuse it to spread false warnings?"**
+A warning needs several different reporters. Each number is rate-limited, and the warning text is fixed by us. Nobody can write their own warning.
 
 **"How do you stop the AI giving wrong information?"**
-Three layers. The model can only answer through tools (live prices, weather, a file of verified official facts). Bedrock Guardrails checks that the answer is grounded in what the tools returned. If either fails, the user gets a helpline, never a guess. If Bedrock is down, the reply comes straight from the verified file.
+Deadlines, legal sections and scam rules come from fixed tables, never from the model. Bedrock only writes free-text answers, behind Guardrails and a one-SMS length check. If it fails, the user gets verified text with the official website. Scam checks never say "safe".
 
-**"Who pays for the SMS? What does it cost?"**
-The service pays; the user pays nothing for a missed call. AWS cost is under a paisa per answer and is recorded in every trace. The SMS dominates, so every reply is capped at one segment. In production we'd use Amazon SNS with a TRAI DLT-registered template, or a CSR, government or cooperative sponsor.
+**"Where do the deadlines come from?"**
+Maharashtra's Right to Public Services notified time limits, and the RTI Act: 30 days, 48 hours where life or liberty is at risk, deemed refusal under s7(2), and first appeal under s19(1). We quote no fees, because they change.
+
+**"What if 10,000 people text at once?"**
+SQS absorbs the burst and Lambda drains it with a fixed cap on how many workers run at once. Failures retry 3 times, then go to a dead-letter queue. Shared items like campaigns use versioned conditional writes, so two Lambdas never overwrite each other's update. We have race-condition tests for that.
 
 **"Does an Android gateway phone scale?"**
-No, and we don't pretend it does. It's for the pilot. The production path, SNS with DLT, is already in the code behind a setting. Missed calls move to a telecom provider's missed-call number. Everything behind the webhook stays the same.
+No, and we don't pretend it does. It's for the pilot. The production path, Amazon SNS with a TRAI DLT-registered template, is already in the code behind a setting. Everything behind the webhook stays the same.
 
-**"Why SQS? Why not call Lambda directly?"**
-The gateway gets a reply in milliseconds while the slow work (government APIs, Bedrock) happens behind the queue. SQS absorbs morning mandi-hour bursts, retries failures, and parks bad messages in a dead-letter queue. Each SMS is answered exactly once even if it's delivered twice.
-
-**"What happens if the mandi didn't report today?"**
-The reply says so. It then gives the same district, then the state, then the median across every market reporting today with the range, always with market and date. We never show an old or invented price as today's.
-
-**"What about rail and water? Your earlier version mentioned them."**
-There's no official live API for Mumbai suburban trains or ward water supply, so those commands say so and point to the official source. We replaced them with live weather, because a wrong train time is worse than none.
-
-**"Is SOS a real emergency service?"**
-No, and every reply says to call 112. It alerts up to three people the user chose. Three missed calls work for when typing is unsafe.
+**"Who pays for SMS? What does it cost?"**
+The service pays, so the user pays nothing for a missed call. AWS cost is under a paisa per answer and is recorded in every trace. The SMS itself is the real cost, which is why every reply fits in one segment.
 
 **"Privacy?"**
-Numbers are masked in public traces, and traces expire after 7 days. Real-phone traces are kept out of the public feed. Trusted contacts are stored only to send the alert.
+Scam numbers are partly hidden, and reporters are stored as hashes and never shown. Traces expire after 7 days, and real-phone traces stay out of the public feed. Trusted contacts are stored only to send alerts.
 
-**"What would you do with one more month?"**
-A pilot with one Nashik farmer group and one self-help group, measuring whether people complete the task and understand the one-SMS answer. Then a voice call-back read aloud with Amazon Polly in Marathi and Hindi, for people who can't read.
+**"What else can it do?"**
+Live mandi prices, weather and district disaster alerts. Answers in Marathi, Hindi and English, including Hinglish like "hava thane". Scheme and certificate guidance, and SOS. If there's time, show one: send `KANDA LASALGAON` on the site.
 
-**"Which AWS services, and why each?"**
-API Gateway for the webhooks. Lambda on arm64 for cheap compute. SQS with a DLQ for reliability. DynamoDB with TTL for cache, limits, contacts and traces. Bedrock Nova Lite with tool use, plus Guardrails for grounding. S3 and CloudFront for the demo. All in Mumbai, all in one SAM template.
+**"With one more month?"**
+A pilot with one senior-citizens' group and one farmer group, measuring scams reported, late applications chased and missed check-ins. Then voice call-backs in Marathi and Hindi with Amazon Polly, for people who can't read.
 
-## Numbers to have ready (all sourced in the README)
+## Numbers to have ready (sourced in the README)
+- **~710 million** people under mobile broadband coverage don't use mobile internet (GSMA Intelligence 2025)
 - **94.2%** of rural households have a phone (NSO 2022-23)
-- **~710 million** people under mobile broadband coverage don't use mobile internet; that's 36% of adults (GSMA Intelligence 2025)
-- **58.6%** of rural women have ever used the internet (NFHS-6), so about 4 in 10 still haven't
-- **88%** of farm holdings are under 2 hectares (Agriculture Census 2021-22, provisional)
-- **141** mandis reporting onion prices on the day we tested
-- **228** unit tests
+- **5.7%** of people aged 60+ live alone; for women, 9% (LASI Wave 1)
+- **15 days**: income certificate limit (Maharashtra RTS); **30 days**: RTI reply (s7(1))
+- **439** automated tests
