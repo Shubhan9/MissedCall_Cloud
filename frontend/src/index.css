@@ -103,7 +103,9 @@
 .impact-week i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: #2447b6; }
 .impact-week strong { color: #132140; }
 .impact-note { margin-top: 14px; font-size: 11px; color: #496181; }
+.impact-panel .impact-tiles, .radar-panel .impact-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) {
+  .impact-panel .impact-tiles, .radar-panel .impact-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo-stage { grid-template-columns: 1fr; }
   .demo-header, .demo-workspace { padding-left: 14px; padding-right: 14px; }
   .demo-intro { align-items: start; flex-direction: column; gap: 14px; }
@@ -114,3 +116,24 @@
   .sms-waiting i, .flow-node[data-status="processing"] .flow-line { animation: none; }
   .flow-node, .service-block { transition: none; }
 }
+.radar-panel { margin-top: 16px; padding: 20px; border: 1px solid #c7d5e7; border-radius: 24px; background: white; }
+.radar-panel > header { margin-bottom: 14px; }
+.radar-panel h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.radar-panel h2 small { font-size: 12px; font-weight: 500; color: #496181; }
+.radar-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; margin-top: 14px; }
+.radar-card { display: grid; gap: 8px; align-content: start; padding: 12px 14px; border: 1px solid #e0e8f4; border-radius: 14px; }
+.radar-card[data-spreading="true"] { border-color: #c2410c; background: #fff7f2; box-shadow: 0 0 0 3px #c2410c1f; }
+.radar-card-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.radar-card-top strong { font-size: 15px; color: #132140; }
+.radar-risk { white-space: nowrap; border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 800; }
+.radar-risk-high { background: #fde2e1; color: #9b1c1c; }
+.radar-risk-medium { background: #fdf0d5; color: #8a4b08; }
+.radar-risk-low { background: #e3effe; color: #20468c; }
+.radar-sample { font-size: 12px; line-height: 1.45; color: #415678; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.radar-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: #496181; }
+.radar-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.radar-spreading { font-size: 12px; font-weight: 800; color: #9a3412; }
+.radar-empty { margin-top: 12px; font-size: 13px; color: #496181; }
+.chip-group { display: contents; }
+.chip-label { flex-basis: 100%; text-align: center; font-size: 11px; font-weight: 800; color: #234870; text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+.phone-shortcuts button.chip-new { border-color: #2447b6; background: #e8efff; }

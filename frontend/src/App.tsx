@@ -3,10 +3,35 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, BatteryFull, ChevronLeft, Radio, Send, Signal } from "lucide-react";
 import { ImpactPanel } from "@/components/ImpactPanel";
+import { ScamRadarPanel } from "@/components/ScamRadarPanel";
 import { AwsPipelineVisualizer, PIPELINE_STAGES, didRunStage } from "@/components/AwsPipelineVisualizer";
 import { fetchTraces, isLiveAwsConfigured, sendWebhook, type LangMode, type TraceItem } from "@/lib/api";
 
-const EXAMPLES = ["HELP", "उत्पन्नाचा दाखला कसा काढायचा", "hava thane", "ALERT RAJASTHAN", "FRAUD", "ROJGAR MAHARASHTRA", "RATION PHH 4", "soyabean msp", "kal nashik mein baarish hogi kya", "Pension kaise milega?", "WAGLE PANI NAHI", "SAFE ADD 9876543210", "SOS"];
+const SCAM_1 = "Dear Consumer your electricity power will be disconnected tonight at 9.30pm because your previous month bill was not updated. Please immediately contact our electricity officer 9876543210";
+const SCAM_2 = "DEAR CUSTOMER YOUR ELECTRICITY CONNECTION WILL BE CUT TODAY AT 9:30 PM AS LAST MONTH BILL IS NOT UPDATED. CALL ELECTRICITY OFFICER 9876543210 IMMEDIATELY";
+type Example = { label: string; text: string; asOther?: boolean };
+const EXAMPLE_GROUPS: { title: string; fresh?: boolean; items: Example[] }[] = [
+  { title: "Scam Radar", fresh: true, items: [
+    { label: "Forward a scam SMS", text: SCAM_1 },
+    { label: "Another person forwards a reworded copy", text: SCAM_2, asOther: true },
+    { label: "CHECK 9876543210", text: "CHECK 9876543210" },
+  ] },
+  { title: "Deadlines and safety", fresh: true, items: [
+    { label: "APPLIED UTPANNA 20-11", text: "APPLIED UTPANNA 20-11" },
+    { label: "APPLIED RTI", text: "APPLIED RTI" },
+    { label: "SAFE ADD 9876543210", text: "SAFE ADD 9876543210" },
+    { label: "CHECKIN ON 8PM", text: "CHECKIN ON 8PM" },
+    { label: "SOS", text: "SOS" },
+  ] },
+  { title: "Everyday answers", items: [
+    { label: "HELP", text: "HELP" },
+    { label: "उत्पन्नाचा दाखला कसा काढायचा", text: "उत्पन्नाचा दाखला कसा काढायचा" },
+    { label: "Pension kaise milega?", text: "Pension kaise milega?" },
+    { label: "hava thane", text: "hava thane" },
+    { label: "soyabean msp", text: "soyabean msp" },
+    { label: "ROJGAR MAHARASHTRA", text: "ROJGAR MAHARASHTRA" },
+  ] },
+];
 const LANGS: { id: LangMode; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "mr-latn", label: "Marathi (Roman)" },
@@ -79,13 +104,13 @@ export default function App() {
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages, phase]);
 
-  async function send(text: string, typeIt = false, channel: "EMULATOR" | "MISSED_CALL" = "EMULATOR", trap = rupeeTrap) {
+  async function send(text: string, typeIt = false, channel: "EMULATOR" | "MISSED_CALL" = "EMULATOR", trap = rupeeTrap, label?: string, session = SESSION_ID) {
     const message = text.trim();
     if (!message || busy) return;
     setError("");
     setTrace(undefined);
     setActiveStage(-1);
-    if (typeIt && !reducedMotion) {
+    if (typeIt && !reducedMotion && message.length <= 60) {
       setPhase("typing");
       setDraft("");
       for (let index = 1; index <= message.length; index++) {
@@ -100,7 +125,7 @@ export default function App() {
     const command = topic && FOLLOWUPS.includes(normalized) ? `FOLLOWUP ${topic} ${normalized}` : message;
     if (!FOLLOWUPS.includes(normalized)) setTopic(SCHEME_TOPICS[normalized]);
     setDraft("");
-    const outgoing: Message = { id: ++messageId.current, direction: "out", text: channel === "MISSED_CALL" ? "Simulated missed call" : message };
+    const outgoing: Message = { id: ++messageId.current, direction: "out", text: channel === "MISSED_CALL" ? "Simulated missed call" : label ?? message };
     setMessages((previous) => [...previous, outgoing]);
     setPhase("waiting");
     setActiveStage(0);
@@ -111,7 +136,7 @@ export default function App() {
         text: command,
         lang,
         simulate_rupee_trap: trap,
-        session: SESSION_ID,
+        session,
       });
       setTraceId(response.trace_id);
     } catch (err) {
@@ -129,8 +154,8 @@ export default function App() {
       </header>
       <main className="demo-workspace">
         <div className="demo-intro">
-          <h1>Send a text.<br /> Watch it work.</h1>
-          <p>Mandi prices, weather, government schemes and a safety alert, on any phone, with no internet. Try it here, or text or give a missed call to the number on screen from a real phone.</p>
+          <h1>Any phone.<br /> No internet.</h1>
+          <p>Forward a scam SMS and warn your neighbours. Get told the day a certificate is late and who to appeal to. Give one free missed call a day so family know you are OK. All from a keypad phone, answered by AWS in one SMS.</p>
         </div>
         <div className="demo-stage">
           <section className="phone-station" aria-label="Virtual SMS phone">
@@ -142,7 +167,7 @@ export default function App() {
                   <div><strong>MissedCall Cloud</strong><small>Text messages</small></div>
                 </div>
                 <div className="phone-log" role="log" aria-label="SMS conversation" ref={logRef}>
-                  {messages.length === 0 && <p className="phone-empty">Send a message to start.<br />Try <strong>KANDA LASALGAON</strong> or <strong>SOS</strong> below.</p>}
+                  {messages.length === 0 && <p className="phone-empty">Send a message to start.<br />Try <strong>Forward a scam SMS</strong> or <strong>APPLIED UTPANNA 20-11</strong> below.</p>}
                   <AnimatePresence initial={false}>
                     {messages.map((message) => (
                       <motion.div key={message.id} className={`sms-bubble sms-${message.direction}`}
@@ -155,16 +180,29 @@ export default function App() {
                   {(phase === "waiting" || phase === "replay") && <div className="sms-bubble sms-in sms-waiting" role="status" aria-label="Waiting for SMS reply"><i /><i /><i /></div>}
                 </div>
                 <form className="phone-compose" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
-                  <input aria-label="Text message" placeholder="Text message" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} maxLength={160} />
+                  <input aria-label="Text message" placeholder="Text message" value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} maxLength={600} />
                   <button type="submit" aria-label="Send SMS" disabled={busy || !draft.trim()}><Send size={17} /></button>
                 </form>
                 <div className="phone-home" />
               </div>
             </div>
             <div className="phone-shortcuts" aria-label="Example text messages">
-              {(topic ? ["HOW MUCH?", "HOW DO I APPLY?", ...EXAMPLES] : EXAMPLES).map((example) => (
+              {topic && ["HOW MUCH?", "HOW DO I APPLY?"].map((example) => (
                 <button key={example} type="button" onClick={() => void send(example, true)} disabled={busy}>{example}</button>
               ))}
+              {EXAMPLE_GROUPS.map((group) => (
+                <div className="chip-group" key={group.title}>
+                  <span className="chip-label">{group.title}</span>
+                  {group.items.map((example) => (
+                    <button key={example.label} type="button" className={group.fresh ? "chip-new" : undefined} disabled={busy}
+                      title={example.text}
+                      onClick={() => void send(example.text, true, "EMULATOR", rupeeTrap,
+                        example.text.length > 60 ? `${example.asOther ? "(another phone) " : ""}${example.text}` : undefined,
+                        example.asOther ? `${SESSION_ID}-other` : SESSION_ID)}>{example.label}</button>
+                  ))}
+                </div>
+              ))}
+              <span className="chip-label">Missed call</span>
               <button type="button" disabled={busy} onClick={() => void send("KANDA LASALGAON", false, "MISSED_CALL", false)}>Simulate missed call</button>
               <label>Reply language{" "}
                 <select value={lang} onChange={(event) => setLang(event.target.value as LangMode)} disabled={busy}>
@@ -177,6 +215,7 @@ export default function App() {
           </section>
           <AwsPipelineVisualizer activeStage={activeStage} trace={trace} waiting={phase === "waiting"} />
         </div>
+        <ScamRadarPanel />
         <ImpactPanel />
         <footer className="demo-footer">
           <span>Techfest IIT Bombay · Campus to Cloud</span>

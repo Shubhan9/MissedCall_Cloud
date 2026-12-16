@@ -13,15 +13,15 @@ export const PIPELINE_STAGES = [
   { id: "DDB", title: "Amazon DynamoDB", detail: "Checks for a saved reply.", icon: dynamodb, color: "blue" },
   { id: "BEDROCK", title: "Amazon Bedrock", detail: "Answers free-text questions using live data tools.", icon: bedrock, color: "green" },
   { id: "GUARDRAIL", title: "Bedrock Guardrails", detail: "Blocks answers not grounded in the tool data.", icon: bedrock, color: "green" },
-  { id: "SOS_FANOUT", title: "Trusted-contact alert", detail: "Texts the user's saved contacts.", icon: null, color: "pink" },
+  { id: "SOS_FANOUT", title: "Alert SMS to others", detail: "Texts family (SOS, missed check-in) or warns neighbours (scam spreading).", icon: null, color: "pink" },
   { id: "GSM_GUARD", title: "SMS encoding guard", detail: "Fits the answer into one SMS segment.", icon: null, color: "teal" },
   { id: "SMS_OUT", title: "Reply to the phone", detail: "Displays the reply in the virtual SMS inbox.", icon: null, color: "blue" },
 ] as const;
 
 export function didRunStage(id: string, trace: TraceItem) {
-  return id === "DDB"
-    ? Boolean(trace.pipeline_steps?.some((step) => step === "DDB_HIT" || step === "DDB_MISS" || step === "DDB_SAFE" || step === "DDB_REPORTS" || step === "DDB_AQI" || step === "DDB_ALERTS"))
-    : Boolean(trace.pipeline_steps?.includes(id));
+  if (id === "DDB") return Boolean(trace.pipeline_steps?.some((step) => step.startsWith("DDB_")));
+  if (id === "SOS_FANOUT") return Boolean(trace.pipeline_steps?.some((step) => step === "SOS_FANOUT" || step === "SCAM_WARNING" || step === "FAMILY_SMS"));
+  return Boolean(trace.pipeline_steps?.includes(id));
 }
 
 export function AwsPipelineVisualizer({ activeStage, trace, waiting }: {
@@ -43,10 +43,14 @@ export function AwsPipelineVisualizer({ activeStage, trace, waiting }: {
           const status = active ? "Processing" : revealed ? (ran ? "Complete" : "Skipped") : "Ready";
           let detail: string = stage.detail;
           if (revealed && trace) {
-            if (stage.id === "DDB") detail = trace.pipeline_steps?.includes("DDB_SAFE") ? "Read the trusted contacts for this phone." : trace.pipeline_steps?.includes("DDB_REPORTS") ? "Read and updated residents' reports for this area." : trace.pipeline_steps?.includes("DDB_AQI") ? "Checked the cache of live government data (data.gov.in)." : trace.pipeline_steps?.includes("DDB_ALERTS") ? "Read official NDMA SACHET alerts stored by the 15-minute scheduler." : trace.cache_hit ? "Reused the cached reply." : "No saved reply for this request.";
+            const steps = trace.pipeline_steps ?? [];
+            if (stage.id === "DDB") detail = steps.includes("DDB_SCAM") ? (trace.scam_risk ? `Matched scam patterns (${trace.scam_risk.toLowerCase()} risk) and added the report to its campaign.` : "Looked up reports for this number.") : steps.includes("DDB_CASES") ? "Saved the application date and worked out the legal deadline." : steps.includes("DDB_CHECKIN") ? "Updated the daily check-in record." : trace.pipeline_steps?.includes("DDB_SAFE") ? "Read the trusted contacts for this phone." : trace.pipeline_steps?.includes("DDB_REPORTS") ? "Read and updated residents' reports for this area." : trace.pipeline_steps?.includes("DDB_AQI") ? "Checked the cache of live government data (data.gov.in)." : trace.pipeline_steps?.includes("DDB_ALERTS") ? "Read official NDMA SACHET alerts stored by the 15-minute scheduler." : trace.cache_hit ? "Reused the cached reply." : "No saved reply for this request.";
             if (stage.id === "BEDROCK") detail = ran ? `Answered with live tools using ${trace.tokens} tokens.` : trace.cache_hit ? "Skipped because the reply was cached." : "Skipped: a fixed command needs no AI.";
             if (stage.id === "GUARDRAIL") detail = ran ? `Grounding check: ${trace.guardrail ?? "passed"}.` : "Skipped: no AI answer to check.";
-            if (stage.id === "SOS_FANOUT") detail = ran ? `Alerted ${trace.sos_alerts ?? 0} trusted contact(s)${trace.channel === "EMULATOR" ? " (simulated in the browser)" : ""}.` : "Not an SOS.";
+            if (stage.id === "SOS_FANOUT") {
+              const sim = trace.channel === "EMULATOR" ? " (simulated: the browser never texts real phones)" : "";
+              detail = !ran ? "No one else needed an SMS." : steps.includes("SCAM_WARNING") ? `Warned ${trace.scam_warnings ?? 0} neighbour(s) in the area${sim}.` : steps.includes("FAMILY_SMS") ? `Texted ${trace.family_alerts ?? 0} family contact(s)${sim}.` : `Alerted ${trace.sos_alerts ?? 0} trusted contact(s)${sim}.`;
+            }
             if (stage.id === "GSM_GUARD") detail = `${trace.encoding} · ${trace.segments} SMS segment${trace.segments === 1 ? "" : "s"}${trace.saved_segments_vs_raw ? ` · saved ${trace.saved_segments_vs_raw}` : ""}`;
           }
           return (

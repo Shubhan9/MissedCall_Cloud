@@ -4,6 +4,7 @@ import { fetchStats, isLiveAwsConfigured, type StatsSummary } from "@/lib/api";
 const TOPIC_LABELS: Record<string, string> = {
   prices: "Mandi prices", weather: "Weather", schemes: "Schemes & helplines", community: "Water / train reports",
   safety: "Safety & SOS", air: "Air quality", msp: "MSP", certificates: "Certificates", alerts: "Disaster alerts", rights: "Rights & money", menu: "Menu / help", other: "Other",
+  scams: "Scam checks", checkin: "Daily check-in", deadlines: "Deadline watch",
 };
 const SCRIPT_LABELS: Record<string, string> = { latin: "Typed in English letters", devanagari: "Typed in देवनागरी", none: "Missed call (no text)" };
 
@@ -49,7 +50,9 @@ export function ImpactPanel() {
         <Tile value={t.one_sms_pct != null ? `${t.one_sms_pct}%` : "–"} label="replies that fit 1 SMS" />
         <Tile value={t.aws_cost_per_answer_inr != null ? `₹${t.aws_cost_per_answer_inr.toFixed(4)}` : "–"} label="AWS cost per answer" />
         <Tile value={`${t.real_phone}`} label={`from real phones (${t.missed_call} missed calls)`} />
-        <Tile value={`${t.sos_alerts}`} label="family members alerted by SOS" />
+        <Tile value={`${t.scam_high ?? 0}`} label="scams flagged" />
+        <Tile value={`${t.cases_late ?? 0}`} label="late applications flagged" />
+        <Tile value={`${t.sos_alerts + (t.family_alerts ?? 0)}`} label="family alerted (SOS + missed check-ins)" />
       </div>
       <div className="impact-grid">
         <Bars title="What people asked today" data={t.topics} labels={TOPIC_LABELS} />

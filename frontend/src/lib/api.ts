@@ -23,8 +23,12 @@ export interface TraceItem {
   channel: ChannelType;
   phone_masked: string;
   raw_query: string;
-  intent: "MANDI" | "WEATHER" | "RAIL" | "WATER" | "ASK" | "SAFE" | "SOS" | "HELP" | "WATER_REPORT" | "WATER_STATUS" | "TRAIN_REPORT" | "TRAIN_STATUS" | "AIR" | "MSP" | "CERTIFICATE" | "ALERT" | "ALERT_SUB" | "FRAUD" | "WAGE" | "RATION_HAQ" | "PIN" | "FAKE_UNI";
+  intent: string;
   sos_alerts?: number;
+  scam_warnings?: number;
+  family_alerts?: number;
+  scam_risk?: "HIGH" | "MEDIUM" | "LOW";
+  scam_type?: string;
   guardrail?: string;
   reply: string;
   raw_llm_reply?: string;
@@ -118,6 +122,13 @@ export interface StatsSummary {
   bedrock_tokens: number;
   cache_hits: number;
   sos_alerts: number;
+  scam_checks?: number;
+  scam_high?: number;
+  scam_warnings?: number;
+  checkins_ok?: number;
+  checkins_missed?: number;
+  family_alerts?: number;
+  cases_late?: number;
   aws_cost_inr: number;
   aws_cost_per_answer_inr: number | null;
 }
@@ -133,5 +144,34 @@ export async function fetchStats(): Promise<StatsResponse> {
   if (!API_BASE_URL) throw new Error(NOT_CONFIGURED);
   const res = await fetch(`${API_BASE_URL}/stats`);
   if (!res.ok) throw new Error(`Stats failed: ${res.status}`);
+  return res.json();
+}
+
+export interface ScamCampaign {
+  id: string;
+  type: string;
+  label: string;
+  risk: "HIGH" | "MEDIUM" | "LOW";
+  reports: number;
+  phones: number;
+  first_seen: number;
+  last_seen: number;
+  districts: string[];
+  sample: string;
+  numbers: string[];
+  domains: string[];
+  warned: number;
+}
+
+export interface ScamsResponse {
+  campaigns: ScamCampaign[];
+  totals: { checks_today: number; high_risk_today: number; campaigns_active: number; warnings_sent_today: number };
+  note?: string;
+}
+
+export async function fetchScams(): Promise<ScamsResponse> {
+  if (!API_BASE_URL) throw new Error(NOT_CONFIGURED);
+  const res = await fetch(`${API_BASE_URL}/scams`);
+  if (!res.ok) throw new Error(`Scam Radar failed: ${res.status}`);
   return res.json();
 }
