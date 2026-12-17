@@ -49,6 +49,7 @@ PARAMS=()
 add_param() { [[ -n "$2" ]] && grep -qE "^  $1:" template.yaml && PARAMS+=("$1=$2"); return 0; }
 add_param SmsMode "${SMS_MODE:-EMULATOR_ONLY}"
 add_param DataGovApiKey "${DATA_GOV_API_KEY:-}"
+add_param RailRadarApiKey "${RAILRADAR_API_KEY:-}"
 add_param TextBeeSendUrl "${TEXTBEE_SEND_URL:-}"
 add_param TextBeeApiKey "${TEXTBEE_API_KEY:-}"
 add_param TextBeeWebhookSecret "${TEXTBEE_WEBHOOK_SECRET:-}"
