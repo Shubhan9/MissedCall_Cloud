@@ -25,6 +25,8 @@ def between(day):
         {"train": {"number": "12124", "name": "Deccan Queen"}, "from": {"departure": "17:15"}, "live": {"delayMinutes": 5}},
         {"train": {"number": "11008", "name": "Deccan Express"}, "from": {"departure": "15:15"}, "live": {}},
         {"train": {"number": "12128", "name": "Intercity Express"}, "from": {"departure": "18:35"}, "live": {"delayMinutes": 0}},
+        {"train": {"number": "11030", "name": "Koyna Express"}, "from": {"departure": "16:10"}, "live": {"type": "upcoming", "delayMinutes": 40}},
+        {"train": {"number": "17031", "name": "Hyderabad Express"}, "from": {"departure": "17:00"}, "live": {"type": "not-running"}},
         {"train": {"number": "22106", "name": "Indrayani Express"}, "from": {"departure": "18:00"}, "live": {"type": "cancelled"}},
     ]}
 
@@ -71,9 +73,9 @@ def test_next_trains_only_after_now_with_delay(api):
     out = trains.handle(FakeTable(), "TRAIN PUNE MUMBAI", now=NOW)
     reply = out["reply"]
     assert out["intent"] == "TRAIN_NEXT"
-    assert reply.startswith("PUNE>CSMT next: 12124 Deccan Queen 17:15 +5m late")
+    assert reply.startswith("PUNE>CSMT next: 11030 Koyna Express 16:10 +40m late, 12124 Deccan Queen 17:15 +5m late")
     assert "11008" not in reply  # left at 15:15, before 16:30
-    assert "22106" in reply and "CANCELLED" in reply
+    assert "17031" not in reply  # not running today
     assert sanitize_and_fit_sms(reply)["segments"] == 1
 
 
@@ -127,3 +129,7 @@ def test_daily_budget_stops_calls():
         trains._spend(table)
     with pytest.raises(trains.Unavailable):
         trains._spend(table)
+
+
+def test_short_names_end_on_a_word():
+    assert trains._short("CSMT PRAGATI EXPRESS", 16) == "Csmt Pragati"

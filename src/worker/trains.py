@@ -91,7 +91,7 @@ def between_reply(table: Any, src: str, dst: str, now: float) -> str:
     a, b = station(table, src, now), station(table, dst, now)
     today = datetime.fromtimestamp(now, IST)
     upcoming = [t for t in trains_between(table, a["code"], b["code"], today.date().isoformat(), now)
-                if _minutes(t["dep"]) is not None and _minutes(t["dep"]) >= today.hour * 60 + today.minute]
+                if _still_to_leave(t, today.hour * 60 + today.minute)]
     head = f"{a['code']}>{b['code']}"
     if upcoming:
         parts = [f"{head} next:"] + [_train_text(t, i > 0) for i, t in enumerate(upcoming[:3])]
@@ -106,6 +106,16 @@ def between_reply(table: Any, src: str, dst: str, now: float) -> str:
 def _tidy(text: str) -> str:
     """The last train in the list ends the sentence: '..., 18:05,' -> '..., 18:05.'"""
     return re.sub(r",(\s+Live:|$)", r".\1", text)
+
+
+def _still_to_leave(t: dict[str, Any], now_min: int) -> bool:
+    """Scheduled later today, or scheduled earlier but running late and not yet departed."""
+    dep = _minutes(t["dep"])
+    if dep is None or t.get("state") in {"departed", "not-running"}:
+        return False
+    if dep >= now_min:
+        return True
+    return t.get("state") in {"upcoming", "at-station"} and dep + (t.get("delay") or 0) >= now_min
 
 
 def _train_text(t: dict[str, Any], optional: bool) -> str:
@@ -167,10 +177,11 @@ def trains_between(table: Any, a: str, b: str, day: str, now: float) -> list[dic
             train, frm, live = item.get("train") or {}, item.get("from") or {}, item.get("live") or {}
             delay = live.get("delayMinutes")
             out.append({
-                "number": str(train.get("number") or ""), "name": _short(str(train.get("name") or ""), 14),
+                "number": str(train.get("number") or ""), "name": _short(str(train.get("name") or ""), 16),
                 "dep": str(frm.get("departure") or "")[:5],
                 "delay": int(delay) if isinstance(delay, (int, float)) else None,
                 "cancelled": str(live.get("type") or live.get("status") or "").lower() == "cancelled",
+                "state": str(live.get("type") or "").lower(),
             })
         return sorted([t for t in out if t["number"]], key=lambda t: _minutes(t["dep"]) if _minutes(t["dep"]) is not None else 9999)
     return cached(table, f"RAILBTW#{a}#{b}#{day}", 600, now, lookup)
@@ -239,4 +250,7 @@ def _minutes(hhmm: str) -> int | None:
 
 def _short(name: str, n: int = 14) -> str:
     name = " ".join(name.split()).title()
-    return name if len(name) <= n else name[:n].rstrip()
+    if len(name) <= n:
+        return name
+    cut = name[:n + 1].rsplit(" ", 1)[0]  # end on a whole word
+    return cut if len(cut) >= 4 else name[:n]

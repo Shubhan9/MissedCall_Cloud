@@ -134,7 +134,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (457)
+# tests (458)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 
