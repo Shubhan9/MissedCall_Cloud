@@ -32,6 +32,7 @@ import checkin
 import cases
 import safety
 import stats
+import trains
 import understand
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
@@ -263,6 +264,11 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, int]:
         if menu:
             if not textbee_sms_id or claim_dispatch(textbee_sms_id):
                 send_direct(job, phone, {"intent": "HELP", "reply": menu}, textbee_sms_id, t0, None, raw_text)
+            continue
+        train = trains.handle(ddb, raw_text)
+        if train:
+            if not textbee_sms_id or claim_dispatch(textbee_sms_id):
+                send_direct(job, phone, train, textbee_sms_id, t0, "DDB_TRAINS", raw_text)
             continue
         fact = alerts.handle(ddb, phone, raw_text) or rights.handle(ddb, raw_text) or facts.handle(ddb, raw_text)
         if fact:

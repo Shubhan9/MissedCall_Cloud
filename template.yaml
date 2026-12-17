@@ -46,6 +46,11 @@ Parameters:
     Type: String
     Default: "0"
     Description: Epoch seconds. Until then, any Indian mobile may use the real SMS and missed-call paths (small daily limit). 0 = closed.
+  RailRadarApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: RailRadar API key (rg_...) for TRAIN commands. Empty turns trains off with a 139 referral.
   MissedCallSecret:
     Type: String
     Default: ""
@@ -177,6 +182,7 @@ Resources:
           DLT_ENTITY_ID: !Ref DltEntityId
           DLT_TEMPLATE_ID: !Ref DltTemplateId
           ASSISTANT_MODEL_ID: !Ref AssistantModelId
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
           GUARDRAIL_ID: !If [CreateGuardrail, !GetAtt AssistantGuardrail.GuardrailId, ""]
           GUARDRAIL_VERSION: !If [CreateGuardrail, "DRAFT", ""]
       Events:

@@ -45,7 +45,7 @@ A serverless backend in AWS Mumbai (`ap-south-1`) answers SMS and missed calls f
 8. Added official disaster alerts (NDMA SACHET, polled every 15 minutes by EventBridge Scheduler, with SMS subscriptions), bank-fraud guidance that switches to the new RBI rule on 1 Jan 2027, rural jobs wages for every state, ration entitlement, PIN lookup, the UGC fake-university check and a below-MSP flag on mandi prices.
 9. Built Scam Radar: forward a suspicious SMS from any phone and get a verdict; reports are grouped into campaigns, numbers can be checked with CHECK, and district subscribers are warned when a campaign spreads.
 10. Built a daily check-in (one free missed call a day; family told if it is missed) and a deadline watch (APPLIED + date: due date by law, and an SMS the day it is late, with who to appeal to). Both run on the existing 15-minute EventBridge schedule.
-11. Wrote 439 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, scam verdicts and campaigns, check-ins and deadline reminders, rate limits, SOS, and one-segment replies.
+11. Wrote 457 unit tests: mandi fallbacks, weather, air quality, MSP, certificates, alerts, fraud, wages, ration, PIN, fake universities, multilingual parsing, reports, assistant and guardrail paths, scam verdicts and campaigns, check-ins and deadline reminders, rate limits, SOS, and one-segment replies.
 
 ### Scope and honesty
 - There is no official live API for Mumbai suburban trains or ward water supply. Community reports fill the gap and are always labelled unverified.

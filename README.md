@@ -53,6 +53,7 @@ Nobody needs to learn commands: `HELP`, `menu`, `madad`, `मदत`, `hi` or `?
 | `FRAUD`, `mere paise kat gaye`, `फसवणूक` | What to do after an unauthorised debit (1930 + bank) and the deadline that keeps your loss at zero. Switches automatically to the new rule on 1 Jan 2027 (5 calendar days; 85% of losses up to Rs50,000 refunded, max Rs25,000) | RBI directions: Responsible Business Conduct 2025, Third Amendment 2026 |
 | `ROJGAR`, `मनरेगा मजुरी`, `rojgar kerala` | Daily wage for rural jobs in that state (default Maharashtra, Rs317) and the 125-day guarantee | Gazette S.O. 3518(E), 30 Jun 2026 (VB-G RAM G, which replaced MGNREGA); PIB |
 | `RATION PHH 4`, `ration AAY`, `रेशन किती मिळते` | Grain a family is owed: 5 kg per person (priority card), 35 kg per family (Antyodaya), free till Dec 2028 | National Food Security Act; Cabinet decision 29 Nov 2023 |
+| `TRAIN PUNE MUMBAI`, `TRAIN 12124` | The next 3 direct trains today with live delay or cancellation; or one train's delay and position. Always ends with the official 139 enquiry | RailRadar API (third-party, crowdsourced; not Indian Railways). Cached in DynamoDB; capped at 40 calls a day for the free plan |
 | `PIN 400601` | District, state and post offices for a PIN code | India Post directory via data.gov.in, cached 30 days |
 | `FAKE UNI <name>`, `FAKE UNI MAHARASHTRA` | Warns if the institution is on UGC's list of 32 fake universities; otherwise says to check recognition, never "genuine" | UGC state-wise list, February 2026 |
 | Mandi price below MSP | Price replies for MSP crops add "Rs408 below MSP Rs5708" so a farmer knows to ask for procurement | AGMARKNET + MSP |
@@ -133,7 +134,7 @@ AWS cost per query is small: Lambda, SQS and DynamoDB are fractions of a paisa, 
 ## 5. Run and deploy
 
 ```bash
-# tests (439)
+# tests (457)
 pip install boto3 pytest
 cd tests && python -m pytest -q
 

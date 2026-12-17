@@ -26,6 +26,7 @@ TOPICS = {
     "AIR": "air", "MSP": "msp", "CERTIFICATE": "certificates",
     "ALERT": "alerts", "ALERT_SUB": "alerts", "FRAUD": "rights", "WAGE": "rights", "RATION_HAQ": "rights",
     "PIN": "other", "FAKE_UNI": "rights", "SCAM_CHECK": "scams", "NUMBER_CHECK": "scams",
+    "TRAIN": "trains", "TRAIN_NEXT": "trains", "TRAIN_LIVE": "trains",
     "CHECKIN": "checkin", "CHECKIN_OK": "checkin", "CHECKIN_MISSED": "checkin", "CASE": "deadlines", "CASE_LATE": "deadlines",
 }
 
