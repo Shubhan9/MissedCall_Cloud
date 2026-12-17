@@ -201,7 +201,7 @@ def trains_between(table: Any, a: str, b: str, day: str, now: float) -> list[dic
                 "state": str(live.get("type") or "").lower(),
             })
         return sorted([t for t in out if t["number"]], key=lambda t: _minutes(t["dep"]) if _minutes(t["dep"]) is not None else 9999)
-    return cached(table, f"RAILBTW#{a}#{b}#{day}", 600, now, lookup)
+    return cached(table, f"RAILBTW2#{a}#{b}#{day}", 600, now, lookup)
 
 
 def cached(table: Any, key: str, ttl: int, now: float, fetch) -> Any:
