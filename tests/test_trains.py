@@ -26,6 +26,12 @@ def between(day):
         {"train": {"number": "11008", "name": "Deccan Express"}, "from": {"departure": "15:15"}, "live": {}},
         {"train": {"number": "12128", "name": "Intercity Express"}, "from": {"departure": "18:35"}, "live": {"delayMinutes": 0}},
         {"train": {"number": "11030", "name": "Koyna Express"}, "from": {"departure": "16:10"}, "live": {"type": "upcoming", "delayMinutes": 40}},
+        {"train": {"number": "12134", "name": "Thane Majn CSMT Superfast Express"}, "from": {"departure": "11:50"},
+         "live": {"type": "upcoming", "delayMinutes": 341}},
+        {"train": {"number": "96612", "name": "Titwala - Mumbai CSMT Local"}, "from": {"departure": "16:35", "sequence": 9},
+         "to": {"sequence": 12}, "live": {"type": "upcoming", "delayMinutes": 2}},
+        {"train": {"number": "96611", "name": "Mumbai CSMT - Titwala Local"}, "from": {"departure": "16:40", "sequence": 8},
+         "to": {"sequence": 3}, "live": {"type": "upcoming"}},
         {"train": {"number": "17031", "name": "Hyderabad Express"}, "from": {"departure": "17:00"}, "live": {"type": "not-running"}},
         {"train": {"number": "22106", "name": "Indrayani Express"}, "from": {"departure": "18:00"}, "live": {"type": "cancelled"}},
     ]}
@@ -73,7 +79,11 @@ def test_next_trains_only_after_now_with_delay(api):
     out = trains.handle(FakeTable(), "TRAIN PUNE MUMBAI", now=NOW)
     reply = out["reply"]
     assert out["intent"] == "TRAIN_NEXT"
-    assert reply.startswith("PUNE>CSMT next: 11030 Koyna Express 16:10 +40m late, 12124 Deccan Queen 17:15 +5m late")
+    # In the order they will actually come: expected time = timetable + delay.
+    assert reply.startswith("PUNE>CSMT next: 16:37 Titwala-CSMT Local, 16:50 11030 Koyna (40m late), "
+                            "17:20 12124 Deccan Queen (5m late)")
+    assert "Mumbai CSMT-Titwala" not in reply  # goes the other way
+    assert "12134" not in reply  # 11:50 + 5h41 = 17:31, after three earlier trains
     assert "11008" not in reply  # left at 15:15, before 16:30
     assert "17031" not in reply  # not running today
     assert sanitize_and_fit_sms(reply)["segments"] == 1
@@ -90,7 +100,7 @@ def test_lookups_are_cached(api):
 def test_no_more_trains_today_shows_tomorrow(api):
     late = datetime(2026, 12, 17, 23, 30, tzinfo=IST).timestamp()
     reply = trains.handle(FakeTable(), "TRAIN PUNE MUMBAI", now=late)["reply"]
-    assert reply.startswith("No more PUNE>CSMT today. Tomorrow: 12128")
+    assert reply.startswith("No more PUNE>CSMT today. Tomorrow: 06:45 12128 Intercity")
 
 
 def test_live_status(api):

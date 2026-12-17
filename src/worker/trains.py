@@ -90,12 +90,14 @@ def handle(table: Any, command: str, *, now: float | None = None) -> dict[str, A
 def between_reply(table: Any, src: str, dst: str, now: float) -> str:
     a, b = station(table, src, now), station(table, dst, now)
     today = datetime.fromtimestamp(now, IST)
-    upcoming = [t for t in trains_between(table, a["code"], b["code"], today.date().isoformat(), now)
-                if _still_to_leave(t, today.hour * 60 + today.minute)]
+    now_min = today.hour * 60 + today.minute
+    upcoming = sorted((t for t in trains_between(table, a["code"], b["code"], today.date().isoformat(), now)
+                       if _still_to_leave(t, now_min)), key=_expected)
     head = f"{a['code']}>{b['code']}"
     if upcoming:
         parts = [f"{head} next:"] + [_train_text(t, i > 0) for i, t in enumerate(upcoming[:3])]
-        return _tidy(fit(parts + ["?Live: TRAIN " + upcoming[0]["number"]]))
+        express = [t for t in upcoming[:3] if not t["name"].endswith("Local")]
+        return _tidy(fit(parts + (["?Live: TRAIN " + express[0]["number"]] if express else [])))
     tomorrow = (today + timedelta(days=1)).date().isoformat()
     later = trains_between(table, a["code"], b["code"], tomorrow, now)
     if not later:
@@ -108,25 +110,36 @@ def _tidy(text: str) -> str:
     return re.sub(r",(\s+Live:|$)", r".\1", text)
 
 
-def _still_to_leave(t: dict[str, Any], now_min: int) -> bool:
-    """Scheduled later today, or scheduled earlier but running late and not yet departed."""
+def _expected(t: dict[str, Any]) -> int:
+    """Minutes after midnight the train is expected to leave: timetable time plus live delay."""
     dep = _minutes(t["dep"])
-    if dep is None or t.get("state") in {"departed", "not-running"}:
+    if dep is None:
+        return 9999
+    late = t.get("delay") if t.get("state") not in {"departed", "not-running", "cancelled"} else 0
+    return dep + (late or 0)
+
+
+def _still_to_leave(t: dict[str, Any], now_min: int) -> bool:
+    """Not yet left, judged by the expected time (a train 5 h late has not come yet), not the timetable."""
+    if _minutes(t["dep"]) is None or t.get("state") in {"departed", "not-running"}:
         return False
-    if dep >= now_min:
-        return True
-    return t.get("state") in {"upcoming", "at-station"} and dep + (t.get("delay") or 0) >= now_min
+    return _expected(t) >= now_min
 
 
 def _train_text(t: dict[str, Any], optional: bool) -> str:
-    live = ""
+    """Shows the time the train is expected, so the list reads in the order trains will come."""
+    exp = _expected(t)
+    when = f"{exp // 60 % 24:02d}:{exp % 60:02d}"
     if t.get("cancelled"):
         live = " CANCELLED"
-    elif isinstance(t.get("delay"), int) and t["delay"] > 0:
-        live = f" +{t['delay']}m late"
-    elif t.get("delay") == 0:
-        live = " on time"
-    text = f"{t['number']} {t['name']} {t['dep']}{live},"
+    elif isinstance(t.get("delay"), int) and t["delay"] >= 60:
+        live = f" ({t['delay'] // 60}h{t['delay'] % 60:02d} late)"
+    elif isinstance(t.get("delay"), int) and t["delay"] >= 5:
+        live = f" ({t['delay']}m late)"
+    else:
+        live = ""
+    number = "" if t["name"].endswith("Local") else t["number"] + " "
+    text = f"{when} {number}{t['name']}{live},"
     return ("?" if optional else "") + text
 
 
@@ -171,13 +184,17 @@ def station(table: Any, place: str, now: float) -> dict[str, str]:
 
 def trains_between(table: Any, a: str, b: str, day: str, now: float) -> list[dict[str, Any]]:
     def lookup():
-        data = _get(f"/trains/between/{a}/{b}", {"date": day, "live": "true", "byCity": "true"})
+        # Exact stations only: byCity treats Thane and Kurla both as "Mumbai" and mixes in trains going the other way.
+        data = _get(f"/trains/between/{a}/{b}", {"date": day, "live": "true"})
         out = []
         for item in (data or {}).get("trains", []) if isinstance(data, dict) else []:
             train, frm, live = item.get("train") or {}, item.get("from") or {}, item.get("live") or {}
+            to = item.get("to") or {}
+            if isinstance(frm.get("sequence"), int) and isinstance(to.get("sequence"), int) and to["sequence"] <= frm["sequence"]:
+                continue  # wrong direction
             delay = live.get("delayMinutes")
             out.append({
-                "number": str(train.get("number") or ""), "name": _short(str(train.get("name") or ""), 16),
+                "number": str(train.get("number") or ""), "name": _name(str(train.get("name") or "")),
                 "dep": str(frm.get("departure") or "")[:5],
                 "delay": int(delay) if isinstance(delay, (int, float)) else None,
                 "cancelled": str(live.get("type") or live.get("status") or "").lower() == "cancelled",
@@ -246,6 +263,17 @@ def _get(path: str, params: dict[str, Any] | None = None) -> Any:
 def _minutes(hhmm: str) -> int | None:
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", hhmm or "")
     return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def _name(raw: str) -> str:
+    """'Badlapur - Mumbai CSMT Local' -> 'Badlapur-CSMT Local'; 'Konkan Kanya SF Express' -> 'Konkan Kanya SF'."""
+    name = " ".join(raw.split())
+    name = re.sub(r"\s*-\s*", "-", name)
+    name = re.sub(r"\bMumbai CSMT\b|\bMumbai Cst\b", "CSMT", name, flags=re.I)
+    name = re.sub(r"\s+(Superfast\s+)?(Express|Exp)$", "", name, flags=re.I)
+    if re.search(r"\bLocal$", name, flags=re.I):
+        return name[:24]
+    return _short(name, 18)
 
 
 def _short(name: str, n: int = 14) -> str:
