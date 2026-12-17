@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import { Experience } from "@/views/Experience";
 import { ScamRadar } from "@/views/ScamRadar";
 import { TechImpact, type TechTab } from "@/views/TechImpact";
@@ -48,6 +49,7 @@ export default function App() {
             ))}
           </nav>
           <Health />
+          <ThemeToggle />
         </div>
       </header>
       <main className="main">
@@ -71,5 +73,21 @@ function Health() {
     <span className={`health mono ${ok ? "ok" : health.isLoading ? "" : "bad"}`} role="status">
       <i aria-hidden />{label}
     </span>
+  );
+}
+
+type Theme = "light" | "dark";
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("mcc-theme") as Theme) || "light");
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("mcc-theme", theme);
+  }, [theme]);
+  const next = theme === "light" ? "dark" : "light";
+  return (
+    <button type="button" className="icon-btn theme-btn" aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}
+      onClick={() => setTheme(next)}>
+      {theme === "light" ? <Moon size={18} strokeWidth={1.5} /> : <Sun size={18} strokeWidth={1.5} />}
+    </button>
   );
 }

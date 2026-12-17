@@ -74,7 +74,9 @@ export interface HealthResponse {
   model?: string;
 }
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+// `npm run demo` (Vite mode "demo") talks to the live stack without any .env file.
+const LIVE_API = "https://uhkx78rqcc.execute-api.ap-south-1.amazonaws.com";
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || (import.meta.env.MODE === "demo" ? LIVE_API : "")).replace(/\/$/, "");
 export const isLiveAwsConfigured = Boolean(API_BASE_URL);
 
 const NOT_CONFIGURED = "VITE_API_URL is not set. Build with the API Gateway URL from the stack outputs.";

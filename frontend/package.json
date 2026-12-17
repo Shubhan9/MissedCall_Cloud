@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo --port 5173 --open",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },
