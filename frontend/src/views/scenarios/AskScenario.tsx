@@ -1,7 +1,7 @@
 import type { SmsController } from "@/lib/useSms";
 import { replySource } from "@/lib/trace";
 
-const CHIPS = ["hava thane", "soyabean msp", "Pension kaise milega?", "उत्पन्नाचा दाखला कसा काढायचा", "ROJGAR MAHARASHTRA", "KANDA LASALGAON"];
+const CHIPS = ["hava thane", "soyabean msp", "Pension kaise milega?", "उत्पन्नाचा दाखला कसा काढायचा", "ROJGAR MAHARASHTRA", "KANDA LASALGAON", "TRAIN NASHIK MUMBAI"];
 
 export function AskScenario({ sms, onAsk }: { sms: SmsController; onAsk: (cmd: string) => void }) {
   const t = sms.phase === "idle" ? sms.trace : undefined;

@@ -69,6 +69,7 @@ const DDB_DETAIL: Record<string, string> = {
   DDB_ALERTS: "Alert subscription",
   DDB_AQI: "Air-quality cache",
   DDB_REPORTS: "Community reports",
+  DDB_TRAINS: "Train data cache (RailRadar)",
 };
 
 export function nodeDetail(id: NodeId, trace?: TraceItem): string | undefined {
@@ -86,6 +87,7 @@ export function nodeDetail(id: NodeId, trace?: TraceItem): string | undefined {
     if (steps.includes("DDB_SCAM")) return "Scam pattern rules";
     if (steps.includes("DDB_CASES")) return "RTS Act time limits";
     if (steps.includes("DDB_CHECKIN") || steps.includes("DDB_SAFE")) return "Safety rules";
+    if (steps.includes("DDB_TRAINS")) return "RailRadar live train API";
     if (trace.mandi_record) return trace.mandi_record.source;
   }
   return undefined;
@@ -96,6 +98,7 @@ export function replySource(trace: TraceItem): string {
   if (steps.includes("DDB_HIT")) return "Cache (saved official answer)";
   if (steps.includes("BEDROCK") && steps.includes("GUARDRAIL")) return "Bedrock + Guardrails";
   if (steps.includes("BEDROCK")) return "Bedrock";
+  if (steps.includes("DDB_TRAINS")) return "RailRadar (crowdsourced, live)";
   return "Rules + official data";
 }
 

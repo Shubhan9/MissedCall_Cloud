@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowRight, BookOpen, CloudSun, Landmark, MapPin, ShieldAlert } from "lucide-react";
+import { ArrowRight, BookOpen, CloudSun, Landmark, MapPin, ShieldAlert, TrainFront } from "lucide-react";
 import { Phone } from "@/components/Phone";
 import { TraceGraph, TraceStrip } from "@/components/TraceGraph";
 import { useSms } from "@/lib/useSms";
@@ -27,6 +27,10 @@ const SERVICES: { group: string; icon: typeof CloudSun; items: { label: string; 
     { label: "Certificates", cmd: "उत्पन्नाचा दाखला कसा काढायचा" },
     { label: "Pensions & schemes", cmd: "Pension kaise milega?" },
     { label: "Ration entitlement", cmd: "RATION PHH 4" },
+  ] },
+  { group: "Trains", icon: TrainFront, items: [
+    { label: "Next trains, A to B", cmd: "TRAIN NASHIK MUMBAI" },
+    { label: "Live delay of a train", cmd: "TRAIN 12110" },
   ] },
   { group: "Local", icon: MapPin, items: [
     { label: "Air quality", cmd: "hava thane" },

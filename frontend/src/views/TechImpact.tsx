@@ -63,7 +63,7 @@ function Architecture() {
 const TOPIC_LABELS: Record<string, string> = {
   prices: "Mandi prices", weather: "Weather", schemes: "Schemes & helplines", community: "Community reports",
   safety: "Safety & SOS", air: "Air quality", msp: "MSP", certificates: "Certificates", alerts: "Disaster alerts",
-  rights: "Rights & wages", menu: "Menu / help", other: "Other", scams: "Scam checks", checkin: "Daily check-in", deadlines: "Deadline Watch",
+  rights: "Rights & wages", trains: "Trains", menu: "Menu / help", other: "Other", scams: "Scam checks", checkin: "Daily check-in", deadlines: "Deadline Watch",
 };
 const SCRIPT_LABELS: Record<string, string> = { latin: "English letters", devanagari: "देवनागरी", none: "Missed call (no text)" };
 
@@ -155,6 +155,7 @@ const SOURCES: { name: string; what: string; freq: string; url: string }[] = [
   { name: "NDMA SACHET (CAP feed)", what: "Official disaster alerts", freq: "Read every 15 min by EventBridge", url: "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml" },
   { name: "Aaple Sarkar / Maharashtra RTS Act", what: "Certificate time limits and appeal officers", freq: "Fixed table, checked 16 Dec 2026", url: "https://aaplesarkar.mahaonline.gov.in/" },
   { name: "PM-KISAN and scheme pages", what: "Schemes, pensions, helplines", freq: "Fixed verified file", url: "https://pmkisan.gov.in/" },
+  { name: "RailRadar API (third-party, crowdsourced)", what: "Next trains and live delay", freq: "Live; cached 3-10 min; 139 as fallback", url: "https://railradar.in/docs" },
   { name: "India Post directory via data.gov.in", what: "PIN codes", freq: "Cached 30 days", url: "https://data.gov.in" },
 ];
 
